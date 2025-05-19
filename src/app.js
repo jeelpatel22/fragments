@@ -3,7 +3,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
 
-const { author, version } = require('../package.json');
+const { version } = require('../package.json');
 const logger = require('./logger');
 
 const pino = require('pino-http')({
@@ -21,7 +21,7 @@ app.get('/', (req, res) => {
   res.setHeader('Cache-Control', 'no-cache');
   res.status(200).json({
     status: 'ok',
-    author,
+    author: 'Kishan Dewasi',
     githubUrl: 'https://github.com/kdewasi/fragments',
     version,
   });
