@@ -16,4 +16,11 @@ if (options.level === 'debug') {
 
 // Create and export a Pino Logger instance:
 // https://getpino.io/#/docs/api?id=logger
-module.exports = require('pino')(options);
+const logger = require('pino')(options);
+
+//  Print environment variables ONLY in debug mode
+if (options.level === 'debug') {
+  console.log('Environment Variables:', process.env);
+}
+
+module.exports = logger;
