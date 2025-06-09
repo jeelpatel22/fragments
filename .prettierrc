@@ -1,4 +1,5 @@
 {
+<<<<<<< HEAD
   "arrowParens": "always",
   "bracketSpacing": true,
   "embeddedLanguageFormatting": "auto",
@@ -10,5 +11,10 @@
   "tabWidth": 2,
   "trailingComma": "es5",
   "useTabs": false,
+=======
+  "singleQuote": true,
+  "tabWidth": 2,
+  "trailingComma": "es5",
+>>>>>>> 33a9663c9cd903b7511094ee87b0c2e805336495
   "printWidth": 100
 }
