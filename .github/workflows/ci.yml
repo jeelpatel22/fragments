@@ -1,4 +1,3 @@
-# .github/workflows/ci.yml
 name: ci
 
 on:
@@ -26,3 +25,19 @@ jobs:
 
       - name: Run ESLint
         run: npm run lint
+
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      - name: Install dependencies and run tests
+        run: npm install-ci-test
