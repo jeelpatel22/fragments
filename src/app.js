@@ -7,6 +7,7 @@ const passport = require('passport');
 const logger = require('./logger');
 const { strategy } = require('./auth');
 const pino = require('pino-http')({ logger });
+const { createErrorResponse } = require('./response'); // ✅ NEW
 
 const app = express();
 
@@ -17,7 +18,7 @@ app.use(cors());
 app.use(compression());
 app.use(express.json());
 
-// Passport JWT auth middleware
+// Passport JWT or Basic Auth middleware
 passport.use(strategy());
 app.use(passport.initialize());
 
@@ -26,16 +27,10 @@ app.use('/', require('./routes'));
 
 // 404 handler
 app.use((req, res) => {
-  res.status(404).json({
-    status: 'error',
-    error: {
-      message: 'not found',
-      code: 404,
-    },
-  });
+  res.status(404).json(createErrorResponse(404, 'not found')); // ✅ updated
 });
 
-// Error handler
+// General error handler
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   const status = err.status || 500;
@@ -45,13 +40,7 @@ app.use((err, req, res, next) => {
     logger.error({ err }, 'Error processing request');
   }
 
-  res.status(status).json({
-    status: 'error',
-    error: {
-      message,
-      code: status,
-    },
-  });
+  res.status(status).json(createErrorResponse(status, message)); // ✅ updated
 });
 
 module.exports = app;
