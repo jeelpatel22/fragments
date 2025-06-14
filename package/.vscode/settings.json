@@ -1,0 +1,18 @@
+{
+<<<<<<< HEAD
+  "editor.insertSpaces": true,
+  "editor.tabSize": 2,
+  "editor.detectIndentation": false,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll": "always"
+  },
+  "files.eol": "\n",
+  "files.insertFinalNewline": true
+=======
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "liveServer.settings.multiRootWorkspaceName": "fragments"
+>>>>>>> 33a9663c9cd903b7511094ee87b0c2e805336495
+}
