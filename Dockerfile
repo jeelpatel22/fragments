@@ -27,4 +27,5 @@ COPY ./tests/.htpasswd ./tests/.htpasswd
 EXPOSE 8080
 
 # Start the server
-CMD npm start
+CMD ["npm", "start"]
+
