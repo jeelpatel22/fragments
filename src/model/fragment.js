@@ -1,6 +1,7 @@
 const { randomUUID } = require('crypto');
 const contentType = require('content-type');
 
+
 const {
   readFragment,
   writeFragment,
@@ -43,8 +44,9 @@ class Fragment {
     this.ownerId = ownerId;
     this.created = created;
     this.updated = updated;
-    this.type = contentType.parse(type).type; // Normalize
+    this.type = type; // Preserve original MIME type including charset
     this.size = size;
+    this._data = null;
   }
 
   static isSupportedType(value) {
@@ -61,7 +63,7 @@ class Fragment {
   }
 
   get isText() {
-    return this.mimeType.startsWith('text/');
+    return this.mimeType.startsWith('text/') || this.mimeType === 'application/json';
   }
 
   get formats() {
@@ -80,16 +82,27 @@ class Fragment {
     };
     return conversionMap[this.mimeType] || [];
   }
+static async byUser(ownerId, expand = false) {
+  const fragmentDataArray = await listFragments(ownerId, expand);
+  if (!expand) return fragmentDataArray;
 
-  static async byUser(ownerId, expand = false) {
-    const fragmentDataArray = await listFragments(ownerId, expand);
-    return expand ? fragmentDataArray.map((data) => new Fragment(data)) : fragmentDataArray;
-  }
+  const fragments = await Promise.all(
+    fragmentDataArray.map(async (data) => {
+      const fragment = new Fragment(data);
+      fragment._data = await readFragmentData(fragment.ownerId, fragment.id); // Attach _data
+      return fragment;
+    })
+  );
+  return fragments;
+}
+
 
   static async byId(ownerId, id) {
     const data = await readFragment(ownerId, id);
     if (!data) throw new Error('Fragment not found');
-    return new Fragment(data);
+    const fragment = new Fragment(data);
+    fragment._data = await readFragmentData(ownerId, id); // attach buffer if available
+    return fragment;
   }
 
   static async delete(ownerId, id) {
@@ -97,15 +110,24 @@ class Fragment {
   }
 
   async save() {
+    this.updated = new Date().toISOString();
     await writeFragment(this);
   }
 
   async getData() {
-    return readFragmentData(this.ownerId, this.id);
+    if (!this._data) {
+      this._data = await readFragmentData(this.ownerId, this.id);
+    }
+    return this._data;
   }
 
   async setData(data) {
+    if (!Buffer.isBuffer(data)) {
+      throw new Error('Data must be a Buffer');
+    }
     this._data = data;
+    this.size = data.length;
+    this.updated = new Date().toISOString();
     await writeFragmentData(this.ownerId, this.id, data);
   }
 }
