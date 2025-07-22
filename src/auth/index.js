@@ -1,17 +1,26 @@
-if (
-  process.env.AWS_COGNITO_POOL_ID &&
-  process.env.AWS_COGNITO_CLIENT_ID &&
-  process.env.HTPASSWD_FILE
-) {
-  throw new Error(
-    'env contains configuration for both AWS Cognito and HTTP Basic Auth. Only one is allowed.'
-  );
+const fs = require('fs');
+
+function checkAuthConfig() {
+  const hasCognito =
+    process.env.AWS_COGNITO_POOL_ID && process.env.AWS_COGNITO_CLIENT_ID;
+  const hasHtpasswd = process.env.HTPASSWD_FILE;
+
+  if (hasCognito && hasHtpasswd) {
+    throw new Error('❌ Environment contains configuration for both AWS Cognito and HTTP Basic Auth. Only one is allowed.');
+  }
+  if (!hasCognito && !hasHtpasswd) {
+    throw new Error('❌ Missing environment variables: No authorization configuration found');
+  }
+  return { hasCognito, hasHtpasswd };
 }
 
-if (process.env.AWS_COGNITO_POOL_ID && process.env.AWS_COGNITO_CLIENT_ID) {
+const { hasCognito, hasHtpasswd } = checkAuthConfig();
+
+if (hasCognito) {
   module.exports = require('./cognito');
-} else if (process.env.HTPASSWD_FILE && process.env.NODE_ENV !== 'production') {
-  module.exports = require('./basic-auth');
 } else {
-  throw new Error('missing env vars: no authorization configuration found');
+  if (!fs.existsSync(process.env.HTPASSWD_FILE)) {
+    throw new Error(`❌ HTPASSWD_FILE not found at: ${process.env.HTPASSWD_FILE}`);
+  }
+  module.exports = require('./basic-auth');
 }

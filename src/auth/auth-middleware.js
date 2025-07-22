@@ -1,43 +1,35 @@
 const passport = require('passport');
-
 const { createErrorResponse } = require('../response');
-const hash = require('../hash');
 const logger = require('../logger');
 
 /**
- * @param {'bearer' | 'http'} strategyName - the passport strategy to use
- * @returns {Function} - the middleware function to use for authentication
+ * Middleware to apply a given passport strategy and attach user to req.user
+ * @param {'http' | 'bearer'} strategyName
+ * @returns {Function}
  */
 module.exports = (strategyName) => {
   return function (req, res, next) {
-    /**
-     * Define a custom callback to run after the user has been authenticated
-     * where we can modify the way that errors are handled, and hash emails.
-     * @param {Error} err - an error object
-     * @param {string} email - an authenticated user's email address
-     */
-    function callback(err, email) {
-      // Something failed, let the the error handling middleware deal with it
+    passport.authenticate(strategyName, { session: false }, (err, user) => {
       if (err) {
-        logger.warn({ err }, 'error authenticating user');
-        return next(createErrorResponse(500, 'Unable to authenticate user'));
+        logger.warn({ err }, 'Authentication error');
+        return res.status(500).json(createErrorResponse(500, 'Internal Server Error'));
       }
 
-      // Not authorized, return a 401
-      if (!email) {
+      if (!user) {
         return res.status(401).json(createErrorResponse(401, 'Unauthorized'));
       }
 
-      // Authorized. Hash the user's email, attach to the request, and continue
-      req.user = hash(email);
-      logger.debug({ email, hash: req.user }, 'Authenticated user');
+      // ✅ Normalize req.user for both Cognito and Basic
+      if (typeof user === 'string') {
+        req.user = user; // e.g., 'user1@email.com'
+      } else if (user?.email) {
+        req.user = user.email;
+      } else {
+        req.user = user;
+      }
 
-      // Call the next function in the middleware chain (e.g. your route handler)
+      logger.debug({ user: req.user }, '✅ Authenticated user attached to req.user');
       next();
-    }
-
-    // Call the given passport strategy's authenticate() method, passing the
-    // req, res, next objects.  Invoke our custom callback when done.
-    passport.authenticate(strategyName, { session: false }, callback)(req, res, next);
+    })(req, res, next);
   };
 };

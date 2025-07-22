@@ -33,3 +33,4 @@ module.exports.strategy = () =>
   });
 
 module.exports.authenticate = () => passport.authenticate('bearer', { session: false });
+

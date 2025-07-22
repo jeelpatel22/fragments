@@ -8,7 +8,7 @@ const {
   writeFragmentData,
   listFragments,
   deleteFragment,
-} = require('./data'); // or './data/index' if you have that
+} = require('./data');
 
 const supportedTypes = [
   'text/plain',
@@ -43,7 +43,7 @@ class Fragment {
     this.ownerId = ownerId;
     this.created = created;
     this.updated = updated;
-    this.type = type;
+    this.type = contentType.parse(type).type; // Normalize
     this.size = size;
   }
 
@@ -82,15 +82,13 @@ class Fragment {
   }
 
   static async byUser(ownerId, expand = false) {
-    const results = await listFragments(ownerId, expand);
-    return expand ? results.map((data) => new Fragment(data)) : results;
+    const fragmentDataArray = await listFragments(ownerId, expand);
+    return expand ? fragmentDataArray.map((data) => new Fragment(data)) : fragmentDataArray;
   }
 
   static async byId(ownerId, id) {
     const data = await readFragment(ownerId, id);
-    if (!data) {
-      throw new Error('Fragment not found');
-    }
+    if (!data) throw new Error('Fragment not found');
     return new Fragment(data);
   }
 
@@ -98,25 +96,17 @@ class Fragment {
     return deleteFragment(ownerId, id);
   }
 
-  save() {
-    this.updated = new Date().toISOString();
-    return writeFragment(this);
+  async save() {
+    await writeFragment(this);
   }
 
-  getData() {
+  async getData() {
     return readFragmentData(this.ownerId, this.id);
   }
 
   async setData(data) {
-    if (!Buffer.isBuffer(data)) {
-      throw new Error('Data must be a Buffer');
-    }
-
-    this.size = data.length;
-    this.updated = new Date().toISOString();
-
+    this._data = data;
     await writeFragmentData(this.ownerId, this.id, data);
-    await writeFragment(this);
   }
 }
 

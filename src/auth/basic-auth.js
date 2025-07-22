@@ -13,7 +13,11 @@ module.exports.strategy = () =>
   authPassport(
     auth.basic({
       file: process.env.HTPASSWD_FILE,
-    })
+    }),
+    (username, callback) => {
+      logger.debug({ username }, 'Authenticated via Basic Auth');
+      return callback(null, username); // send plain string
+    }
   );
 
 module.exports.authenticate = () => passport.authenticate('http', { session: false });
