@@ -25,7 +25,7 @@
       ],
       "command": null,
       "linuxParameters": null,
-      "cpu": 0,
+      "cpu": 256,
       "environment": [
         {
           "name": "LOG_LEVEL",
@@ -42,6 +42,14 @@
         {
           "name": "AWS_S3_BUCKET_NAME",
           "value": "jeelkumar-fragments"
+        },
+        {
+          "name": "HTPASSWD_FILE",
+          "value": "/app/tests/.htpasswd"
+        },
+        {
+          "name": "PORT",
+          "value": "8080"
         }
       ],
       "resourceRequirements": null,
@@ -51,8 +59,8 @@
       "workingDirectory": null,
       "secrets": null,
       "dockerSecurityOptions": null,
-      "memory": null,
-      "memoryReservation": null,
+      "memory": 512,
+      "memoryReservation": 512,
       "volumesFrom": [],
       "stopTimeout": null,
       "image": "463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:latest",
@@ -61,14 +69,23 @@
       "dependsOn": null,
       "disableNetworking": null,
       "interactive": null,
-      "healthCheck": null,
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "curl -f http://localhost:8080/health || exit 1"
+        ],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 60
+      },
       "essential": true,
       "links": null,
       "hostname": null,
       "extraHosts": null,
       "pseudoTerminal": null,
       "user": null,
-      "readonlyRootFilesystem": null,
+      "readonlyRootFilesystem": false,
       "dockerLabels": null,
       "systemControls": null,
       "privileged": null,
