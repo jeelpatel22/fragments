@@ -2,9 +2,7 @@ name: cd
 
 on:
   push:
-    # Whenever a new tag is pushed
     tags:
-      # Any tag starting with v... should trigger this workflow.
       - 'v*'
 
 jobs:
@@ -15,13 +13,9 @@ jobs:
       - name: Check out code
         uses: actions/checkout@v4
 
-      # Use buildx, which is faster and can optimize the build steps
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # NOTE: ending and restarting the Learner Lab will void these secrets,
-      # update them if you are doing this during a new session:
-      # `Error: The security token included in the request is expired`
       - name: Configure AWS Credentials using Secrets
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -30,12 +24,10 @@ jobs:
           aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
           aws-region: us-east-1
 
-      # Login to our ECR repository using the configured credentials
       - name: Login to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      # Build and push image to ECR
       - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
@@ -44,3 +36,28 @@ jobs:
           tags: |
             463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:latest
             463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:${{ github.ref_name }}
+
+      - name: Fill in the new image ID in the Amazon ECS task definition
+        id: update-task-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPO: fragments
+          VERSION_TAG: ${{ github.ref_name }}
+        with:
+          task-definition: fragments-definition.json
+          container-name: fragments
+          image: ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPO }}:${{ env.VERSION_TAG }}
+          environment-variables: |
+            LOG_LEVEL=info
+            NODE_ENV=production
+            AWS_REGION=us-east-1
+            AWS_S3_BUCKET_NAME=jeelkumar-fragments
+
+      - name: Deploy Amazon ECS task definition
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+        with:
+          task-definition: ${{ steps.update-task-def.outputs.task-definition }}
+          service: fragments
+          cluster: fragments
+          wait-for-service-stability: true
