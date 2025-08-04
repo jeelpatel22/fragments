@@ -8,10 +8,8 @@ const logger = require('./logger');
 const { strategy } = require('./auth');
 const pino = require('pino-http')({ logger });
 const { createErrorResponse } = require('./response');
-const applyAuth = require('./auth/auth-middleware');
 
 const app = express();
-const apiRoutes = require('./routes/api');
 
 // 🛡️ Middleware setup
 app.use(pino); // logging
@@ -27,10 +25,9 @@ app.use(express.text({ type: 'text/*' })); // for text types ONLY
 // 🔐 Passport strategy (Basic or JWT)
 passport.use(strategy());
 app.use(passport.initialize());
-app.use('/v1/fragments', applyAuth(process.env.HTPASSWD_FILE ? 'http' : 'bearer'), require('./routes/api'));
 
 // 📦 All routes
-app.use('/v1', apiRoutes);
+app.use('/v1', require('./routes/api'));
 app.use('/', require('./routes'));
 
 // 🚫 404 handler
