@@ -24,6 +24,10 @@ jobs:
           aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
           aws-region: us-east-1
 
+      - name: Create ECS cluster
+        run: |
+          aws ecs create-cluster --cluster-name fragments --region us-east-1 || echo "Cluster already exists"
+
       - name: Login to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
