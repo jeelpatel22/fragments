@@ -5,7 +5,6 @@
 Fragments API project
 ## Running the Server
 
-Use the following npm scripts to work with the server:
 
 - **Lint the code**
   ```bash
