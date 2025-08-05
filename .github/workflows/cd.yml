@@ -38,19 +38,16 @@ jobs:
           echo "subnet-ids=$SUBNET_IDS" >> $GITHUB_OUTPUT
           echo "security-group-id=$SECURITY_GROUP_ID" >> $GITHUB_OUTPUT
 
-      - name: Create ECS service if it doesn't exist
+      - name: Delete existing service if it exists
         run: |
-          if ! aws ecs describe-services --cluster fragments --services fragments --region us-east-1 --query 'services[0].status' --output text 2>/dev/null | grep -q ACTIVE; then
-            aws ecs create-service \
-              --cluster fragments \
-              --service-name fragments \
-              --task-definition fragments:1 \
-              --desired-count 1 \
-              --launch-type FARGATE \
-              --network-configuration "awsvpcConfiguration={subnets=[${{ steps.vpc-info.outputs.subnet-ids }}],securityGroups=[${{ steps.vpc-info.outputs.security-group-id }}],assignPublicIp=ENABLED}" \
-              --region us-east-1 || echo "Service creation failed, will try to update existing"
+          if aws ecs describe-services --cluster fragments --services fragments --region us-east-1 --query 'services[0].status' --output text 2>/dev/null | grep -q ACTIVE; then
+            echo "Deleting existing service..."
+            aws ecs update-service --cluster fragments --service fragments --desired-count 0 --region us-east-1
+            aws ecs wait services-stable --cluster fragments --services fragments --region us-east-1
+            aws ecs delete-service --cluster fragments --service fragments --force --region us-east-1
+            echo "Service deleted"
           else
-            echo "Service already exists"
+            echo "No existing service to delete"
           fi
 
       - name: Login to Amazon ECR
@@ -76,12 +73,14 @@ jobs:
           # Register the task definition
           aws ecs register-task-definition --cli-input-json file://fragments-definition.json --region us-east-1
           
-          # Force update the service with new task definition
-          aws ecs update-service \
+          # Create new service with correct task definition
+          aws ecs create-service \
             --cluster fragments \
-            --service fragments \
+            --service-name fragments \
             --task-definition fragments \
-            --force-new-deployment \
+            --desired-count 1 \
+            --launch-type FARGATE \
+            --network-configuration "awsvpcConfiguration={subnets=[${{ steps.vpc-info.outputs.subnet-ids }}],securityGroups=[${{ steps.vpc-info.outputs.security-group-id }}],assignPublicIp=ENABLED}" \
             --region us-east-1
           
           # Wait for service to be stable
