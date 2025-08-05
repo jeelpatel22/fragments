@@ -14,7 +14,12 @@ const app = express();
 // 🛡️ Middleware setup
 app.use(pino); // logging
 app.use(helmet()); // security headers
-app.use(cors()); // enable CORS
+app.use(cors({
+  origin: ['http://localhost:1234', 'http://localhost:3000', 'http://localhost:8080'],
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+})); // enable CORS
 app.use(compression()); // gzip compression
 
 // 🧠 Body parsers (IMPORTANT!)
