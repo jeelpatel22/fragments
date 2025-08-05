@@ -66,22 +66,25 @@ jobs:
             463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:latest
             463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:${{ github.ref_name }}
 
-      - name: Fill in the new image ID in the Amazon ECS task definition
-        id: update-task-def
-        uses: aws-actions/amazon-ecs-render-task-definition@v1
-        env:
-          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          ECR_REPO: fragments
-          VERSION_TAG: ${{ github.ref_name }}
-        with:
-          task-definition: fragments-definition.json
-          container-name: fragments
-          image: ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPO }}:${{ env.VERSION_TAG }}
+      - name: Update task definition with new image
+        run: |
+          # Update the image in the task definition
+          sed -i "s|463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:latest|463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:${{ github.ref_name }}|g" fragments-definition.json
 
       - name: Deploy Amazon ECS task definition
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
-        with:
-          task-definition: ${{ steps.update-task-def.outputs.task-definition }}
-          service: fragments
-          cluster: fragments
-          wait-for-service-stability: true
+        run: |
+          # Register the task definition
+          aws ecs register-task-definition --cli-input-json file://fragments-definition.json --region us-east-1
+          
+          # Update the service to use the new task definition
+          aws ecs update-service \
+            --cluster fragments \
+            --service fragments \
+            --task-definition fragments \
+            --region us-east-1
+          
+          # Wait for service to be stable
+          aws ecs wait services-stable \
+            --cluster fragments \
+            --services fragments \
+            --region us-east-1
