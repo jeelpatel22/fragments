@@ -40,14 +40,21 @@ jobs:
 
       - name: Delete existing service if it exists
         run: |
-          if aws ecs describe-services --cluster fragments --services fragments --region us-east-1 --query 'services[0].status' --output text 2>/dev/null | grep -q ACTIVE; then
-            echo "Deleting existing service..."
+          SERVICE_STATUS=$(aws ecs describe-services --cluster fragments --services fragments --region us-east-1 --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
+          echo "Current service status: $SERVICE_STATUS"
+          
+          if [ "$SERVICE_STATUS" = "ACTIVE" ]; then
+            echo "Deleting active service..."
             aws ecs update-service --cluster fragments --service fragments --desired-count 0 --region us-east-1
             aws ecs wait services-stable --cluster fragments --services fragments --region us-east-1
             aws ecs delete-service --cluster fragments --service fragments --force --region us-east-1
             echo "Service deleted"
+          elif [ "$SERVICE_STATUS" = "DRAINING" ] || [ "$SERVICE_STATUS" = "INACTIVE" ]; then
+            echo "Service is in $SERVICE_STATUS state, force deleting..."
+            aws ecs delete-service --cluster fragments --service fragments --force --region us-east-1
+            echo "Service force deleted"
           else
-            echo "No existing service to delete"
+            echo "No existing service to delete or service already deleted"
           fi
           
           # Wait for service to be fully deleted
