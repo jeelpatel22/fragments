@@ -49,6 +49,10 @@ jobs:
           else
             echo "No existing service to delete"
           fi
+          
+          # Wait for service to be fully deleted
+          echo "Waiting for service deletion to complete..."
+          sleep 30
 
       - name: Login to Amazon ECR
         id: login-ecr
