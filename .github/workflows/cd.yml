@@ -76,11 +76,12 @@ jobs:
           # Register the task definition
           aws ecs register-task-definition --cli-input-json file://fragments-definition.json --region us-east-1
           
-          # Update the service to use the new task definition
+          # Force update the service with new task definition
           aws ecs update-service \
             --cluster fragments \
             --service fragments \
             --task-definition fragments \
+            --force-new-deployment \
             --region us-east-1
           
           # Wait for service to be stable
