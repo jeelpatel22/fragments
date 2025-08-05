@@ -16,6 +16,16 @@ router.get('/', (req, res) => {
   );
 });
 
+// Add a public health check endpoint for load balancer
+router.get('/health', (req, res) => {
+  res.status(200).json(
+    createSuccessResponse({
+      health: 'ok',
+      timestamp: new Date().toISOString(),
+    })
+  );
+});
+
 // ✅ PROTECT this route with authentication
 router.use('/v1', authenticate(), require('./api'));
 
