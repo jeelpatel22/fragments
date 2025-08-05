@@ -82,6 +82,8 @@ jobs:
             NODE_ENV=production
             AWS_REGION=us-east-1
             AWS_S3_BUCKET_NAME=jeelkumar-fragments
+            HTPASSWD_FILE=/app/tests/.htpasswd
+            PORT=8080
 
       - name: Deploy Amazon ECS task definition
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
