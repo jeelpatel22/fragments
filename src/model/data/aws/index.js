@@ -46,7 +46,7 @@ async function writeFragmentData(ownerId, id, data) {
   const params = {
     Bucket: process.env.AWS_S3_BUCKET_NAME,
     // Our key will be a mix of the ownerID and fragment id, written as a path
-    Key: `${ownerId}/${id}`,
+    Key: `${ownerId}-${id}`,
     Body: data,
   };
 
@@ -71,7 +71,7 @@ async function readFragmentData(ownerId, id) {
   const params = {
     Bucket: process.env.AWS_S3_BUCKET_NAME,
     // Our key will be a mix of the ownerID and fragment id, written as a path
-    Key: `${ownerId}/${id}`,
+    Key: `${ownerId}-${id}`,
   };
 
   // Create a GET Object command to send to S3
@@ -100,7 +100,7 @@ async function deleteFragment(ownerId, id) {
   // Delete from S3
   const params = {
     Bucket: process.env.AWS_S3_BUCKET_NAME,
-    Key: `${ownerId}/${id}`,
+    Key: `${ownerId}-${id}`,
   };
   
   const command = new DeleteObjectCommand(params);
