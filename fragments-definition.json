@@ -39,7 +39,7 @@
         },
         {
           "name": "AWS_S3_BUCKET_NAME",
-          "value": "jeelkumar-fragments"
+          "value": "jpatel391-fragments"
         },
         {
           "name": "HTPASSWD_FILE",
