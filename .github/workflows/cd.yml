@@ -57,9 +57,19 @@ jobs:
             echo "No existing service to delete or service already deleted"
           fi
           
-          # Wait for service to be fully deleted
+          # Wait for service to be fully deleted and check if it's gone
           echo "Waiting for service deletion to complete..."
-          sleep 30
+          sleep 60
+          
+          # Check if service still exists
+          REMAINING_STATUS=$(aws ecs describe-services --cluster fragments --services fragments --region us-east-1 --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
+          echo "Remaining service status: $REMAINING_STATUS"
+          
+          if [ "$REMAINING_STATUS" != "NONE" ]; then
+            echo "Service still exists, waiting longer..."
+            sleep 120
+            aws ecs delete-service --cluster fragments --service fragments --force --region us-east-1 2>/dev/null || echo "Service already deleted"
+          fi
 
       - name: Login to Amazon ECR
         id: login-ecr
@@ -98,6 +108,16 @@ jobs:
         run: |
           # Register the task definition using the rendered version
           aws ecs register-task-definition --cli-input-json file://${{ steps.update-task-def.outputs.task-definition }} --region us-east-1
+          
+          # Double-check that no service exists before creating
+          FINAL_CHECK=$(aws ecs describe-services --cluster fragments --services fragments --region us-east-1 --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
+          echo "Final service check: $FINAL_CHECK"
+          
+          if [ "$FINAL_CHECK" != "NONE" ]; then
+            echo "Service still exists, force deleting one more time..."
+            aws ecs delete-service --cluster fragments --service fragments --force --region us-east-1
+            sleep 30
+          fi
           
           # Create new service with correct task definition
           aws ecs create-service \
