@@ -78,11 +78,26 @@ jobs:
         run: |
           # Update the image in the task definition
           sed -i "s|463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:latest|463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:${{ github.ref_name }}|g" fragments-definition.json
+          
+      - name: Fill in the new image ID in the Amazon ECS task definition
+        id: update-task-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: fragments-definition.json
+          container-name: fragments
+          image: 463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:${{ github.ref_name }}
+          environment-variables: |
+            LOG_LEVEL=info
+            NODE_ENV=production
+            AWS_REGION=us-east-1
+            AWS_S3_BUCKET_NAME=jpatel391-fragments
+            HTPASSWD_FILE=/app/tests/.htpasswd
+            PORT=80
 
       - name: Deploy Amazon ECS task definition
         run: |
-          # Register the task definition
-          aws ecs register-task-definition --cli-input-json file://fragments-definition.json --region us-east-1
+          # Register the task definition using the rendered version
+          aws ecs register-task-definition --cli-input-json file://${{ steps.update-task-def.outputs.task-definition }} --region us-east-1
           
           # Create new service with correct task definition
           aws ecs create-service \
