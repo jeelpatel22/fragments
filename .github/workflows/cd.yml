@@ -100,7 +100,7 @@ jobs:
             LOG_LEVEL=info
             NODE_ENV=production
             AWS_REGION=us-east-1
-            AWS_S3_BUCKET_NAME=jpatel391-fragments-463022975835
+            AWS_S3_BUCKET_NAME=jpatel391-fragments
             HTPASSWD_FILE=/app/tests/.htpasswd
             PORT=80
 

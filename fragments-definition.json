@@ -1,5 +1,5 @@
 {
-  "executionRoleArn": "arn:aws:iam::463022975835:role/LabRole",
+  "executionRoleArn": "arn:aws:iam::463022975835:role/ecsTaskExecutionRole",
   "taskRoleArn": "arn:aws:iam::463022975835:role/LabRole",
   "containerDefinitions": [
     {
@@ -34,7 +34,7 @@
         },
         {
           "name": "AWS_S3_BUCKET_NAME",
-          "value": "jpatel391-fragments-463022975835"
+          "value": "jpatel391-fragments"
         },
         {
           "name": "HTPASSWD_FILE",
