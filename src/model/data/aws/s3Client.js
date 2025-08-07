@@ -12,6 +12,13 @@ const logger = require('../../../logger');
  * @returns Object | undefined
  */
 const getCredentials = () => {
+  // In production (ECS), we should use IAM roles instead of access keys
+  // Only use access keys for local development or testing
+  if (process.env.NODE_ENV === 'production') {
+    logger.debug('Using IAM role for S3 authentication (production mode)');
+    return undefined; // Let AWS SDK use IAM role automatically
+  }
+  
   if (process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) {
     // See https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/clients/client-s3/modules/credentials.html
     const credentials = {
@@ -21,7 +28,7 @@ const getCredentials = () => {
       // Not all situations require this, so we won't check for it above, just use it if it is present.
       sessionToken: process.env.AWS_SESSION_TOKEN,
     };
-    logger.debug('Using extra S3 Credentials AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY');
+    logger.debug('Using extra S3 Credentials AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY (development mode)');
     return credentials;
   }
 };
@@ -43,6 +50,9 @@ const getS3Endpoint = () => {
  * MinIO and LocalStack in development and testing. We may or may
  * not have various configuration settings, and will pass
  * `undefined` when we don't (i.e. we'll ignore them).
+ * 
+ * In production (ECS), this client will automatically use the IAM role
+ * attached to the ECS task (LabRole) for authentication.
  */
 module.exports = new S3Client({
   // The region is always required
