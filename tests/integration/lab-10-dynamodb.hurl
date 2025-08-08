@@ -12,7 +12,7 @@ user1@email.com:Test123!
 HTTP/1.1 201
 [Captures]
 fragment1_url: header "Location"
-fragment1_id: jsonpath "$.id"
+fragment1_id: jsonpath "$.fragment.id"
 
 # Step 3: GET fragment info for the first fragment
 GET {{fragment1_url}}/info
@@ -39,7 +39,7 @@ user1@email.com:Test123!
 HTTP/1.1 201
 [Captures]
 fragment2_url: header "Location"
-fragment2_id: jsonpath "$.id"
+fragment2_id: jsonpath "$.fragment.id"
 
 # Step 6: GET fragment info for the second fragment
 GET {{fragment2_url}}/info
