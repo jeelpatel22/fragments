@@ -26,32 +26,22 @@ jobs:
 
       - name: Create ECS cluster
         run: |
-          aws ecs create-cluster --cluster-name fragments --region us-east-1 || echo "Cluster already exists"
-
-      - name: Get default VPC and subnets
-        id: vpc-info
-        run: |
-          VPC_ID=$(aws ec2 describe-vpcs --filters "Name=is-default,Values=true" --query 'Vpcs[0].VpcId' --output text)
-          SUBNET_IDS=$(aws ec2 describe-subnets --filters "Name=vpc-id,Values=$VPC_ID" --query 'Subnets[0:2].SubnetId' --output text | tr '\t' ',')
-          SECURITY_GROUP_ID=$(aws ec2 describe-security-groups --filters "Name=vpc-id,Values=$VPC_ID" "Name=group-name,Values=default" --query 'SecurityGroups[0].GroupId' --output text)
-          echo "vpc-id=$VPC_ID" >> $GITHUB_OUTPUT
-          echo "subnet-ids=$SUBNET_IDS" >> $GITHUB_OUTPUT
-          echo "security-group-id=$SECURITY_GROUP_ID" >> $GITHUB_OUTPUT
+          aws ecs create-cluster --cluster-name fragments-cluster --region us-east-1 || echo "Cluster already exists"
 
       - name: Delete existing service if it exists
         run: |
-          SERVICE_STATUS=$(aws ecs describe-services --cluster fragments --services fragments --region us-east-1 --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
+          SERVICE_STATUS=$(aws ecs describe-services --cluster fragments-cluster --services fragments-service --region us-east-1 --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
           echo "Current service status: $SERVICE_STATUS"
           
           if [ "$SERVICE_STATUS" = "ACTIVE" ]; then
             echo "Deleting active service..."
-            aws ecs update-service --cluster fragments --service fragments --desired-count 0 --region us-east-1
-            aws ecs wait services-stable --cluster fragments --services fragments --region us-east-1
-            aws ecs delete-service --cluster fragments --service fragments --force --region us-east-1
+            aws ecs update-service --cluster fragments-cluster --service fragments-service --desired-count 0 --region us-east-1
+            aws ecs wait services-stable --cluster fragments-cluster --services fragments-service --region us-east-1
+            aws ecs delete-service --cluster fragments-cluster --service fragments-service --force --region us-east-1
             echo "Service deleted"
           elif [ "$SERVICE_STATUS" = "DRAINING" ] || [ "$SERVICE_STATUS" = "INACTIVE" ]; then
             echo "Service is in $SERVICE_STATUS state, force deleting..."
-            aws ecs delete-service --cluster fragments --service fragments --force --region us-east-1
+            aws ecs delete-service --cluster fragments-cluster --service fragments-service --force --region us-east-1
             echo "Service force deleted"
           else
             echo "No existing service to delete or service already deleted"
@@ -62,13 +52,13 @@ jobs:
           sleep 60
           
           # Check if service still exists
-          REMAINING_STATUS=$(aws ecs describe-services --cluster fragments --services fragments --region us-east-1 --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
+          REMAINING_STATUS=$(aws ecs describe-services --cluster fragments-cluster --services fragments-service --region us-east-1 --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
           echo "Remaining service status: $REMAINING_STATUS"
           
           if [ "$REMAINING_STATUS" != "NONE" ]; then
             echo "Service still exists, waiting longer..."
             sleep 120
-            aws ecs delete-service --cluster fragments --service fragments --force --region us-east-1 2>/dev/null || echo "Service already deleted"
+            aws ecs delete-service --cluster fragments-cluster --service fragments-service --force --region us-east-1 2>/dev/null || echo "Service already deleted"
           fi
 
       - name: Login to Amazon ECR
@@ -110,27 +100,27 @@ jobs:
           aws ecs register-task-definition --cli-input-json file://${{ steps.update-task-def.outputs.task-definition }} --region us-east-1
           
           # Double-check that no service exists before creating
-          FINAL_CHECK=$(aws ecs describe-services --cluster fragments --services fragments --region us-east-1 --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
+          FINAL_CHECK=$(aws ecs describe-services --cluster fragments-cluster --services fragments-service --region us-east-1 --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
           echo "Final service check: $FINAL_CHECK"
           
           if [ "$FINAL_CHECK" != "NONE" ]; then
             echo "Service still exists, force deleting one more time..."
-            aws ecs delete-service --cluster fragments --service fragments --force --region us-east-1
+            aws ecs delete-service --cluster fragments-cluster --service fragments-service --force --region us-east-1
             sleep 30
           fi
           
-          # Create new service with correct task definition
+          # Create new service with correct task definition and specific networking
           aws ecs create-service \
-            --cluster fragments \
-            --service-name fragments \
+            --cluster fragments-cluster \
+            --service-name fragments-service \
             --task-definition fragments \
             --desired-count 1 \
             --launch-type FARGATE \
-            --network-configuration "awsvpcConfiguration={subnets=[${{ steps.vpc-info.outputs.subnet-ids }}],securityGroups=[${{ steps.vpc-info.outputs.security-group-id }}],assignPublicIp=ENABLED}" \
+            --network-configuration "awsvpcConfiguration={subnets=[subnet-02ea993f940849bc8,subnet-037fdfe93649544d2],securityGroups=[sg-0e3ebb7abe3ba7491],assignPublicIp=ENABLED}" \
             --region us-east-1
           
           # Wait for service to be stable
           aws ecs wait services-stable \
-            --cluster fragments \
-            --services fragments \
+            --cluster fragments-cluster \
+            --services fragments-service \
             --region us-east-1
