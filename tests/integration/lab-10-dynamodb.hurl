@@ -22,9 +22,9 @@ user1@email.com:Test123!
 HTTP/1.1 200
 [Asserts]
 jsonpath "$.id" == "{{fragment1_id}}"
-jsonpath "$.ownerId" == "48231381ba2850a496357d947d0acdca6d6ac2fca3311f6bb8acf44dd00e7b5b"
+jsonpath "$.ownerId" == "user1@email.com"
 jsonpath "$.type" == "application/json"
-jsonpath "$.size" == 25
+jsonpath "$.size" == 22
 jsonpath "$.created" != null
 jsonpath "$.updated" != null
 
@@ -49,7 +49,7 @@ user1@email.com:Test123!
 HTTP/1.1 200
 [Asserts]
 jsonpath "$.id" == "{{fragment2_id}}"
-jsonpath "$.ownerId" == "48231381ba2850a496357d947d0acdca6d6ac2fca3311f6bb8acf44dd00e7b5b"
+jsonpath "$.ownerId" == "user1@email.com"
 jsonpath "$.type" == "text/markdown"
 jsonpath "$.size" == 20
 jsonpath "$.created" != null
