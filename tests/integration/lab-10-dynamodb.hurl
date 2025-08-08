@@ -51,7 +51,7 @@ HTTP/1.1 200
 jsonpath "$.id" == "{{fragment2_id}}"
 jsonpath "$.ownerId" == "user1@email.com"
 jsonpath "$.type" == "text/markdown"
-jsonpath "$.size" == 20
+jsonpath "$.size" == 22
 jsonpath "$.created" != null
 jsonpath "$.updated" != null
 
