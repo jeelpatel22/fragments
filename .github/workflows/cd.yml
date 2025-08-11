@@ -110,11 +110,23 @@ jobs:
           --launch-type FARGATE \
           --network-configuration "awsvpcConfiguration={subnets=[subnet-02ea993f940849bc8,subnet-037fdfe93649544d2],securityGroups=[sg-0e3ebb7abe3ba7491],assignPublicIp=ENABLED}" \
           --load-balancers "targetGroupArn=arn:aws:elasticloadbalancing:us-east-1:463022975835:targetgroup/fragments-tg/7fce05a87421a7aa,containerName=${{ env.CONTAINER_NAME }},containerPort=80" \
-          --health-check-grace-period-seconds 60
+          --health-check-grace-period-seconds 120
         
         echo "Service creation initiated. Waiting for it to become stable..."
         aws ecs wait services-stable --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }}
         echo "✅ Service created and stable!"
+        
+        # Update target group health check settings for better reliability
+        echo "Updating target group health check settings..."
+        aws elbv2 modify-target-group \
+          --target-group-arn "arn:aws:elasticloadbalancing:us-east-1:463022975835:targetgroup/fragments-tg/7fce05a87421a7aa" \
+          --health-check-path "/" \
+          --health-check-interval-seconds 30 \
+          --health-check-timeout-seconds 10 \
+          --healthy-threshold-count 2 \
+          --unhealthy-threshold-count 3 \
+          --region us-east-1
+        echo "✅ Target group health check settings updated!"
 
     - name: Update ECS service with new task definition
       run: |
