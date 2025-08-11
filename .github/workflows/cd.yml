@@ -84,7 +84,7 @@ jobs:
         uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
           task-definition: fragments-definition.json
-          container-name: fragments
+          container-name: fragments-container
           image: 463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:${{ github.ref_name }}
           environment-variables: |
             LOG_LEVEL=info
@@ -114,7 +114,7 @@ jobs:
           aws ecs create-service \
             --cluster fragments-cluster \
             --service-name fragments-service \
-            --task-definition fragments \
+            --task-definition fragments-task \
             --desired-count 1 \
             --launch-type FARGATE \
             --network-configuration "awsvpcConfiguration={subnets=[subnet-02ea993f940849bc8,subnet-037fdfe93649544d2],securityGroups=[sg-0e3ebb7abe3ba7491],assignPublicIp=ENABLED}" \
