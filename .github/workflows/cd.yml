@@ -2,7 +2,6 @@ name: Deploy to Amazon ECS
 
 on:
   push:
-    branches: [ "main" ]
     tags: [ "v*" ]
 
 env:
@@ -72,10 +71,22 @@ jobs:
     - name: Delete existing service if it exists
       if: steps.check-service.outputs.exists == 'true'
       run: |
-        echo "Service exists, deleting it to create fresh..."
-        aws ecs update-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_SERVICE }} --desired-count 0
-        aws ecs wait services-stable --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }}
-        aws ecs delete-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_SERVICE }} --force
+        echo "Service exists, checking status and deleting..."
+        
+        # Get current service status
+        CURRENT_STATUS=$(aws ecs describe-services --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }} --query 'services[0].status' --output text)
+        echo "Current service status: $CURRENT_STATUS"
+        
+        if [ "$CURRENT_STATUS" = "ACTIVE" ]; then
+          echo "Service is ACTIVE, scaling down and deleting..."
+          aws ecs update-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_SERVICE }} --desired-count 0
+          aws ecs wait services-stable --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }}
+          aws ecs delete-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_SERVICE }} --force
+        else
+          echo "Service is not ACTIVE (status: $CURRENT_STATUS), force deleting..."
+          aws ecs delete-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_SERVICE }} --force 2>/dev/null || echo "Service already deleted"
+        fi
+        
         echo "✅ Existing service deleted"
         
         # Wait for cleanup
@@ -84,6 +95,13 @@ jobs:
     - name: Create fresh ECS service
       run: |
         echo "Creating fresh ECS service with load balancer..."
+        
+        # Ensure we have a clean slate
+        echo "Double-checking no service exists..."
+        aws ecs delete-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_SERVICE }} --force 2>/dev/null || echo "No service to delete"
+        sleep 10
+        
+        echo "Creating fresh ECS service..."
         aws ecs create-service \
           --cluster ${{ env.ECS_CLUSTER }} \
           --service-name ${{ env.ECS_SERVICE }} \
