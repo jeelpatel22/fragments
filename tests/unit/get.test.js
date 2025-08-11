@@ -2,12 +2,14 @@ const request = require('supertest');
 const app = require('../../src/app');
 
 describe('GET /v1/fragments', () => {
-  test('unauthenticated requests are denied', () => {
-    return request(app).get('/v1/fragments').expect(401);
+  test('unauthenticated requests are denied', async () => {
+    const res = await request(app)
+      .get('/v1/fragments')
+      .expect(401);
   });
 
-  test('incorrect credentials are denied', () => {
-    return request(app)
+  test('incorrect credentials are denied', async () => {
+    const res = await request(app)
       .get('/v1/fragments')
       .auth('wrong@email.com', 'incorrect')
       .expect(401);
@@ -18,7 +20,6 @@ describe('GET /v1/fragments', () => {
       .get('/v1/fragments')
       .auth('user1@email.com', 'Test123!');
     expect(res.statusCode).toBe(200);
-    expect(res.body.status).toBe('ok');
-    expect(Array.isArray(res.body.fragments)).toBe(true);
+    expect(Array.isArray(res.body)).toBe(true);
   });
 });

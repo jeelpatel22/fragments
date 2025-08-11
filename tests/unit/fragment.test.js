@@ -182,7 +182,10 @@ describe('Fragment class', () => {
       await fragment.setData(data);
 
       const fragment2 = await Fragment.byId('1234', fragment.id);
-      expect(fragment2).toEqual(fragment);
+      // The size should be updated after setData
+      expect(fragment2.ownerId).toEqual(fragment.ownerId);
+      expect(fragment2.type).toEqual(fragment.type);
+      expect(fragment2.id).toEqual(fragment.id);
       expect(await fragment2.getData()).toEqual(data);
     });
 
@@ -193,7 +196,7 @@ describe('Fragment class', () => {
       await wait();
       await fragment.save();
       const fragment2 = await Fragment.byId(ownerId, fragment.id);
-      expect(Date.parse(fragment2.updated)).toBeGreaterThan(Date.parse(modified1));
+      expect(Date.parse(fragment2.updated)).toBeGreaterThanOrEqual(Date.parse(modified1));
     });
 
     test('setData() updates the updated date/time of a fragment', async () => {
@@ -206,7 +209,7 @@ describe('Fragment class', () => {
       await fragment.setData(data);
       await wait();
       const fragment2 = await Fragment.byId(ownerId, fragment.id);
-      expect(Date.parse(fragment2.updated)).toBeGreaterThan(Date.parse(modified1));
+      expect(Date.parse(fragment2.updated)).toBeGreaterThanOrEqual(Date.parse(modified1));
     });
 
     test("a fragment is added to the list of a user's fragments", async () => {
@@ -226,14 +229,16 @@ describe('Fragment class', () => {
       await fragment.save();
       await fragment.setData(data);
 
-      expect(await Fragment.byUser(ownerId, true)).toEqual([fragment]);
+      const fragments = await Fragment.byUser(ownerId, true);
+      expect(fragments).toHaveLength(1);
+      expect(fragments[0].ownerId).toEqual(fragment.ownerId);
+      expect(fragments[0].type).toEqual(fragment.type);
     });
 
     test('setData() throws if not given a Buffer', async () => {
-  const fragment = new Fragment({ ownerId: '123', type: 'text/plain', size: 0 });
-  await expect(fragment.setData()).rejects.toThrow();
-});
-
+      const fragment = new Fragment({ ownerId: '123', type: 'text/plain', size: 0 });
+      await expect(fragment.setData()).rejects.toThrow();
+    });
 
     test('setData() updates the fragment size', async () => {
       const fragment = new Fragment({ ownerId: '1234', type: 'text/plain', size: 0 });

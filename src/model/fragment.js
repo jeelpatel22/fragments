@@ -82,32 +82,44 @@ class Fragment {
     };
     return conversionMap[this.mimeType] || [];
   }
-static async byUser(ownerId, expand = false) {
-  const fragmentDataArray = await listFragments(ownerId, expand);
-  
-  // If no fragments found, return empty array
-  if (!fragmentDataArray || fragmentDataArray.length === 0) {
-    return [];
-  }
-  
-  if (!expand) return fragmentDataArray;
+  static async byUser(ownerId, expand = false) {
+    const fragmentDataArray = await listFragments(ownerId, expand);
+    
+    // If no fragments found, return empty array
+    if (!fragmentDataArray || fragmentDataArray.length === 0) {
+      return [];
+    }
+    
+    if (!expand) return fragmentDataArray;
 
-  const fragments = await Promise.all(
-    fragmentDataArray.map(async (data) => {
-      const fragment = new Fragment(data);
-      fragment._data = await readFragmentData(fragment.ownerId, fragment.id); // Attach _data
-      return fragment;
-    })
-  );
-  return fragments;
-}
+    const fragments = await Promise.all(
+      fragmentDataArray.map(async (data) => {
+        const fragment = new Fragment(data);
+        try {
+          // Try to read data, but don't fail if there's no data
+          fragment._data = await readFragmentData(fragment.ownerId, fragment.id);
+        } catch (error) {
+          // If there's no data yet, that's fine - just set to null
+          fragment._data = null;
+        }
+        return fragment;
+      })
+    );
+    return fragments;
+  }
 
 
   static async byId(ownerId, id) {
     const data = await readFragment(ownerId, id);
     if (!data) throw new Error('Fragment not found');
     const fragment = new Fragment(data);
-    fragment._data = await readFragmentData(ownerId, id); // attach buffer if available
+    try {
+      // Try to read data, but don't fail if there's no data
+      fragment._data = await readFragmentData(ownerId, id);
+    } catch (error) {
+      // If there's no data yet, that's fine - just set to null
+      fragment._data = null;
+    }
     return fragment;
   }
 
@@ -135,6 +147,7 @@ static async byUser(ownerId, expand = false) {
     this.size = data.length;
     this.updated = new Date().toISOString();
     await writeFragmentData(this.ownerId, this.id, data);
+    await writeFragment(this); // Also save the updated metadata to the database
   }
 }
 
