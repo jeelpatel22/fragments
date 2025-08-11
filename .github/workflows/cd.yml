@@ -102,9 +102,13 @@ jobs:
         
         # Wait for service to be completely drained and deleted
         echo "Waiting for service to be completely drained and deleted..."
-        while true; do
+        MAX_ATTEMPTS=20
+        ATTEMPT=0
+        
+        while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
+          ATTEMPT=$((ATTEMPT + 1))
           SERVICE_STATUS=$(aws ecs describe-services --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }} --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
-          echo "Current service status: $SERVICE_STATUS"
+          echo "Attempt $ATTEMPT/$MAX_ATTEMPTS - Current service status: $SERVICE_STATUS"
           
           if [ "$SERVICE_STATUS" = "NONE" ]; then
             echo "✅ Service successfully deleted"
@@ -112,11 +116,35 @@ jobs:
           elif [ "$SERVICE_STATUS" = "DRAINING" ]; then
             echo "Service still draining, waiting 30 seconds..."
             sleep 30
+          elif [ "$SERVICE_STATUS" = "INACTIVE" ]; then
+            echo "Service is INACTIVE, attempting force deletion..."
+            aws ecs delete-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_SERVICE }} --force
+            echo "Force deletion attempted, waiting 30 seconds..."
+            sleep 30
           else
             echo "Service status: $SERVICE_STATUS, waiting 15 seconds..."
             sleep 15
           fi
         done
+        
+        # If we still have a service after max attempts, force delete and wait
+        if [ "$SERVICE_STATUS" != "NONE" ]; then
+          echo "⚠️ Service still exists after $MAX_ATTEMPTS attempts. Final force deletion..."
+          
+          # Try to deregister targets from target group first
+          echo "Attempting to deregister targets from target group..."
+          TARGETS=$(aws elbv2 describe-target-health --target-group-arn "arn:aws:elasticloadbalancing:us-east-1:463022975835:targetgroup/fragments-tg/7fce05a87421a7aa" --query 'TargetHealthDescriptions[?TargetHealth.State==`unhealthy` || TargetHealth.State==`initial`].Target.Id' --output text --region us-east-1 2>/dev/null || echo "")
+          
+          if [ ! -z "$TARGETS" ]; then
+            echo "Deregistering targets: $TARGETS"
+            aws elbv2 deregister-targets --target-group-arn "arn:aws:elasticloadbalancing:us-east-1:463022975835:targetgroup/fragments-tg/7fce05a87421a7aa" --targets Id=$TARGETS --region us-east-1
+          fi
+          
+          # Final force deletion
+          aws ecs delete-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_SERVICE }} --force
+          echo "Waiting additional 60 seconds for final cleanup..."
+          sleep 60
+        fi
         
         echo "Service cleanup completed. Waiting additional 10 seconds for stability..."
         sleep 10
