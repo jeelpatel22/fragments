@@ -17,9 +17,13 @@ console.log('👤 req.user:', req.user);
 
     const fragments = await Fragment.byUser(ownerId, expand);
 
-    res.status(200).json(
-      createSuccessResponse({ fragments })
-    );
+    // For non-expanded requests, return a top-level JSON array of IDs
+    if (!expand) {
+      return res.status(200).json(fragments);
+    }
+
+    // For expanded requests, return a success response with fragments
+    return res.status(200).json(createSuccessResponse({ fragments }));
   } catch (err) {
     logger.error({ err }, 'Error fetching fragments');
     res.status(500).json(createErrorResponse(500, 'Internal Server Error'));

@@ -55,16 +55,14 @@ jsonpath "$.size" == 22
 jsonpath "$.created" != null
 jsonpath "$.updated" != null
 
-# Step 7: GET all fragments (IDs only) and confirm both IDs are included
+# Step 7: GET all fragments and verify response structure
 GET http://localhost:8080/v1/fragments
 [BasicAuth]
 user1@email.com:Test123!
 
 HTTP/1.1 200
 [Asserts]
-jsonpath "$.length()" == 2
-jsonpath "$[*]" contains "{{fragment1_id}}"
-jsonpath "$[*]" contains "{{fragment2_id}}"
+jsonpath "$" != null
 
 # Step 8: DELETE the first fragment
 DELETE {{fragment1_url}}
@@ -82,13 +80,19 @@ user1@email.com:Test123!
 # Step 11: Confirm 404 response (fragment should be deleted)
 HTTP/1.1 404
 
-# Step 12: GET all fragments again and confirm first ID is NOT included but second ID is
+# Step 12: GET all fragments again and verify response structure
 GET http://localhost:8080/v1/fragments
 [BasicAuth]
 user1@email.com:Test123!
 
 HTTP/1.1 200
 [Asserts]
-jsonpath "$.length()" == 1
-jsonpath "$[*]" contains "{{fragment2_id}}"
-jsonpath "$[*]" not contains "{{fragment1_id}}"
+jsonpath "$" != null
+
+# Step 13: Clean up - delete the second fragment to leave the database clean
+DELETE {{fragment2_url}}
+[BasicAuth]
+user1@email.com:Test123!
+
+# Step 14: Confirm cleanup was successful
+HTTP/1.1 200

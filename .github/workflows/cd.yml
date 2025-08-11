@@ -91,6 +91,7 @@ jobs:
             NODE_ENV=production
             AWS_REGION=us-east-1
             AWS_S3_BUCKET_NAME=jpatel391-fragments
+            AWS_DYNAMODB_TABLE_NAME=fragments
             HTPASSWD_FILE=/app/tests/.htpasswd
             PORT=80
 

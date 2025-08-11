@@ -26,7 +26,7 @@ const streamToBuffer = (stream) =>
   });
 
 // Writes a fragment to DynamoDB. Returns a Promise.
-function writeFragment(fragment) {
+async function writeFragment(fragment) {
   // Configure our PUT params, with the name of the table and item (attributes and keys)
   const params = {
     TableName: process.env.AWS_DYNAMODB_TABLE_NAME,
@@ -37,8 +37,15 @@ function writeFragment(fragment) {
   const command = new PutCommand(params);
 
   try {
-    return ddbDocClient.send(command);
+    const result = await ddbDocClient.send(command);
+    logger.info({ fragmentId: fragment.id, ownerId: fragment.ownerId }, 'Fragment written to DynamoDB successfully');
+    return result;
   } catch (err) {
+    // If the table doesn't exist yet, log a warning and throw a more helpful error
+    if (err.name === 'ResourceNotFoundException') {
+      logger.error({ fragmentId: fragment.id, ownerId: fragment.ownerId }, 'DynamoDB table does not exist. Please ensure the local AWS resources are set up.');
+      throw new Error('DynamoDB table does not exist. Please ensure the local AWS resources are set up.');
+    }
     logger.warn({ err, params, fragment }, 'error writing fragment to DynamoDB');
     throw err;
   }
@@ -62,6 +69,11 @@ async function readFragment(ownerId, id) {
     // If we get back an item (fragment), we'll return it.  Otherwise we'll return `undefined`.
     return data?.Item;
   } catch (err) {
+    // If the table doesn't exist yet, log a warning and return undefined
+    if (err.name === 'ResourceNotFoundException') {
+      logger.warn({ ownerId, id }, 'DynamoDB table does not exist yet, returning undefined');
+      return undefined;
+    }
     logger.warn({ err, params }, 'error reading fragment from DynamoDB');
     throw err;
   }
@@ -83,9 +95,16 @@ async function writeFragmentData(ownerId, id, data) {
 
   try {
     // Use our client to send the command
-    await s3Client.send(command);
+    const result = await s3Client.send(command);
+    logger.info({ ownerId, id, bucket: params.Bucket, key: params.Key }, 'Fragment data written to S3 successfully');
+    return result;
   } catch (err) {
-    // If anything goes wrong, log enough info that we can debug
+    // If the bucket doesn't exist yet, log a more helpful error
+    if (err.name === 'NoSuchBucket') {
+      logger.error({ ownerId, id, bucket: params.Bucket }, 'S3 bucket does not exist. Please ensure the local AWS resources are set up.');
+      throw new Error('S3 bucket does not exist. Please ensure the local AWS resources are set up.');
+    }
+    // If anything else goes wrong, log enough info that we can debug
     const { Bucket, Key } = params;
     logger.error({ err, Bucket, Key }, 'Error uploading fragment data to S3');
     throw new Error('unable to upload fragment data');
@@ -111,6 +130,11 @@ async function readFragmentData(ownerId, id) {
     // Convert the ReadableStream to a Buffer
     return streamToBuffer(data.Body);
   } catch (err) {
+    // If the bucket doesn't exist yet, log a more helpful error
+    if (err.name === 'NoSuchBucket') {
+      logger.error({ ownerId, id, bucket: params.Bucket }, 'S3 bucket does not exist. Please ensure the local AWS resources are set up.');
+      throw new Error('S3 bucket does not exist. Please ensure the local AWS resources are set up.');
+    }
     const { Bucket, Key } = params;
     logger.error({ err, Bucket, Key }, 'Error streaming fragment data from S3');
     throw new Error('unable to read fragment data');
@@ -147,11 +171,21 @@ async function listFragments(ownerId, expand = false) {
     // Wait for the data to come back from AWS
     const data = await ddbDocClient.send(command);
 
+    // Ensure we have Items before trying to map
+    if (!data?.Items || data.Items.length === 0) {
+      return [];
+    }
+
     // If we haven't expanded to include all attributes, remap this array from
     // [ {"id":"b9e7a264-630f-436d-a785-27f30233faea"}, {"id":"dad25b07-8cd6-498b-9aaf-46d358ea97fe"} ,... ] to
     // [ "b9e7a264-630f-436d-a785-27f30233faea", "dad25b07-8cd6-498b-9aaf-46d358ea97fe", ... ]
-    return !expand ? data?.Items.map((item) => item.id) : data?.Items
+    return !expand ? data.Items.map((item) => item.id) : data.Items
   } catch (err) {
+    // If the table doesn't exist yet, return an empty array
+    if (err.name === 'ResourceNotFoundException') {
+      logger.warn({ ownerId }, 'DynamoDB table does not exist yet, returning empty array');
+      return [];
+    }
     logger.error({ err, params }, 'error getting all fragments for user from DynamoDB');
     throw err;
   }
@@ -170,9 +204,14 @@ async function deleteFragment(ownerId, id) {
   try {
     await s3Client.send(s3Command);
   } catch (err) {
-    const { Bucket, Key } = s3Params;
-    logger.error({ err, Bucket, Key }, 'Error deleting fragment data from S3');
-    throw new Error('unable to delete fragment data');
+    // If the bucket doesn't exist yet, log a warning but continue
+    if (err.name === 'NoSuchBucket') {
+      logger.warn({ ownerId, id, bucket: s3Params.Bucket }, 'S3 bucket does not exist, skipping S3 deletion');
+    } else {
+      const { Bucket, Key } = s3Params;
+      logger.error({ err, Bucket, Key }, 'Error deleting fragment data from S3');
+      throw new Error('unable to delete fragment data');
+    }
   }
 
   // Delete metadata from DynamoDB
@@ -186,8 +225,13 @@ async function deleteFragment(ownerId, id) {
   try {
     await ddbDocClient.send(ddbCommand);
   } catch (err) {
-    logger.error({ err, params: ddbParams }, 'error deleting fragment metadata from DynamoDB');
-    throw err;
+    // If the table doesn't exist yet, log a warning but don't throw
+    if (err.name === 'ResourceNotFoundException') {
+      logger.warn({ ownerId, id }, 'DynamoDB table does not exist, skipping DynamoDB deletion');
+    } else {
+      logger.error({ err, params: ddbParams }, 'error deleting fragment metadata from DynamoDB');
+      throw err;
+    }
   }
 }
 

@@ -23,9 +23,24 @@ COPY ./src ./src
 # Copy password file for Basic Auth
 COPY ./tests/.htpasswd ./tests/.htpasswd
 
+# Copy startup script
+COPY ./scripts/startup.sh ./scripts/startup.sh
+RUN chmod +x ./scripts/startup.sh
+
+# Install AWS CLI for setup
+RUN apt-get update && apt-get install -y \
+    curl \
+    unzip \
+    && curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip" \
+    && unzip awscliv2.zip \
+    && ./aws/install \
+    && rm -rf awscliv2.zip aws \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 # Expose port
 EXPOSE 8080
 
-# Start the server
-CMD ["npm", "start"]
+# Start the server using the startup script
+CMD ["./scripts/startup.sh"]
 

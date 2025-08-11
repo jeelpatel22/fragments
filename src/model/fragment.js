@@ -84,6 +84,12 @@ class Fragment {
   }
 static async byUser(ownerId, expand = false) {
   const fragmentDataArray = await listFragments(ownerId, expand);
+  
+  // If no fragments found, return empty array
+  if (!fragmentDataArray || fragmentDataArray.length === 0) {
+    return [];
+  }
+  
   if (!expand) return fragmentDataArray;
 
   const fragments = await Promise.all(

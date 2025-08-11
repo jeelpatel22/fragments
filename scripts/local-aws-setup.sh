@@ -12,14 +12,17 @@ until (curl --silent http://localhost:4566/_localstack/health | grep "\"s3\": \"
 done
 echo 'LocalStack S3 Ready'
 
-aws --endpoint-url=http://localhost:4566 s3api create-bucket --bucket fragments
+BUCKET_NAME=${AWS_S3_BUCKET_NAME:-jpatel391-fragments}
+TABLE_NAME=${AWS_DYNAMODB_TABLE_NAME:-fragments}
+
+aws --endpoint-url=http://localhost:4566 s3api create-bucket --bucket "$BUCKET_NAME"
 
 echo "Creating DynamoDB table"
 aws --endpoint-url=http://localhost:8000 \
   dynamodb create-table \
-    --table-name fragments \
+    --table-name "$TABLE_NAME" \
     --attribute-definitions AttributeName=ownerId,AttributeType=S AttributeName=id,AttributeType=S \
     --key-schema AttributeName=ownerId,KeyType=HASH AttributeName=id,KeyType=RANGE \
     --provisioned-throughput ReadCapacityUnits=10,WriteCapacityUnits=5
 
-aws --endpoint-url=http://localhost:8000 dynamodb wait table-exists --table-name fragments
+aws --endpoint-url=http://localhost:8000 dynamodb wait table-exists --table-name "$TABLE_NAME"
