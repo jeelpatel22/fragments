@@ -82,8 +82,31 @@ jobs:
             exit 0
           fi
           
+          echo "Extracting Hurl binary..."
           tar -xzf hurl.tar.gz
-          sudo mv hurl /usr/local/bin/
+          
+          echo "Finding Hurl binary..."
+          find . -name "hurl" -type f
+          ls -la
+          
+          # Move the binary to a known location
+          if [ -f "./hurl" ]; then
+            echo "Found hurl in current directory"
+            sudo mv ./hurl /usr/local/bin/
+          elif [ -f "./hurl-4.3.0-x86_64-unknown-linux-gnu/hurl" ]; then
+            echo "Found hurl in subdirectory"
+            sudo mv ./hurl-4.3.0-x86_64-unknown-linux-gnu/hurl /usr/local/bin/
+          elif [ -f "./hurl-4.2.0-x86_64-unknown-linux-gnu/hurl" ]; then
+            echo "Found hurl in subdirectory"
+            sudo mv ./hurl-4.2.0-x86_64-unknown-linux-gnu/hurl /usr/local/bin/
+          else
+            echo "Could not find hurl binary, showing directory contents:"
+            find . -type f -name "*hurl*"
+            echo "Hurl installation failed, will skip integration tests"
+            exit 0
+          fi
+          
+          echo "Verifying Hurl installation..."
           hurl --version
       
       - name: Build Containers
@@ -127,13 +150,7 @@ jobs:
         run: ./scripts/local-aws-setup.sh
       
       - name: Run Hurl Tests
-        run: |
-          if command -v hurl > /dev/null; then
-            hurl --test --glob "tests/integration/**/*.hurl"
-          else
-            echo "Hurl not available, skipping integration tests"
-            echo "This is expected if Hurl download failed"
-          fi
+        run: hurl --test --glob "tests/integration/**/*.hurl"
 
   docker-hub:
     name: Build and Push to Docker Hub
