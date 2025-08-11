@@ -84,7 +84,7 @@ jobs:
           # Wait for service to be ready with health checks
           for i in {1..10}; do
             echo "Health check attempt $i..."
-            if curl -f -s http://localhost:8080 > /dev/null; then
+            if curl -f -s http://localhost:80 > /dev/null; then
               echo "✅ Service is ready!"
               break
             else
@@ -94,7 +94,7 @@ jobs:
           done
           
           # If health check fails after all attempts, show logs and exit
-          if ! curl -f -s http://localhost:8080 > /dev/null; then
+          if ! curl -f -s http://localhost:80 > /dev/null; then
             echo "❌ Service health check failed after all attempts"
             echo "Container logs:"
             docker compose logs fragments

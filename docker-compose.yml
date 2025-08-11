@@ -1,11 +1,9 @@
-version: "3.8"
-
 services:
   fragments:
     init: true
     build: .
     environment:
-      - API_URL=http://localhost:8080
+      - API_URL=http://localhost:80
       - HTPASSWD_FILE=tests/.htpasswd
       - LOG_LEVEL=debug
       - AWS_REGION=us-east-1
@@ -17,7 +15,7 @@ services:
       - AWS_SECRET_ACCESS_KEY=dummy
       - NODE_ENV=${NODE_ENV:-development}
     ports:
-      - "8080:8080"
+      - "80:80"
     volumes:
       - ./tests/.htpasswd:/app/tests/.htpasswd:ro
 
