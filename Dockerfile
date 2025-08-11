@@ -6,7 +6,7 @@ LABEL maintainer="Jeelkumar Patel <jeel2222patel@gmail.com>"
 LABEL description="Fragments Node.js microservice"
 
 # Set environment variables
-ENV PORT=8080
+ENV PORT=80
 ENV NPM_CONFIG_LOGLEVEL=warn
 ENV NPM_CONFIG_COLOR=false
 
@@ -39,7 +39,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Expose port
-EXPOSE 8080
+EXPOSE 80
 
 # Start the server using the startup script
 CMD ["./scripts/startup.sh"]
