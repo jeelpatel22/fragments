@@ -107,7 +107,24 @@ jobs:
           if [ "$FINAL_CHECK" != "NONE" ]; then
             echo "Service still exists, force deleting one more time..."
             aws ecs delete-service --cluster fragments-cluster --service fragments-service --force --region us-east-1
-            sleep 30
+            echo "Waiting for service to be fully deleted..."
+            
+            # Wait for service to be completely gone
+            while true; do
+              SERVICE_STATUS=$(aws ecs describe-services --cluster fragments-cluster --services fragments-service --region us-east-1 --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
+              echo "Current service status: $SERVICE_STATUS"
+              
+              if [ "$SERVICE_STATUS" = "NONE" ]; then
+                echo "Service successfully deleted"
+                break
+              elif [ "$SERVICE_STATUS" = "DRAINING" ]; then
+                echo "Service still draining, waiting 30 seconds..."
+                sleep 30
+              else
+                echo "Service status: $SERVICE_STATUS, waiting 15 seconds..."
+                sleep 15
+              fi
+            done
           fi
           
           # Create new service with load balancer configuration
