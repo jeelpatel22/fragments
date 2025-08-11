@@ -1,145 +1,144 @@
-name: cd
+name: Deploy to Amazon ECS
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [ "main" ]
+    tags: [ "v*" ]
+
+env:
+  AWS_REGION: us-east-1
+  ECS_CLUSTER: fragments-cluster
+  ECS_SERVICE: fragments-service
+  ECR_REPOSITORY: fragments
+  ECS_TASK_DEFINITION: fragments-task
+  CONTAINER_NAME: fragments-container
 
 jobs:
-  aws:
-    name: AWS
+  deploy:
+    name: Deploy
     runs-on: ubuntu-latest
     steps:
-      - name: Check out code
-        uses: actions/checkout@v4
+    - name: Checkout
+      uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ${{ env.AWS_REGION }}
 
-      - name: Configure AWS Credentials using Secrets
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
-          aws-region: us-east-1
+    - name: Login to Amazon ECR
+      id: login-ecr
+      uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Create ECS cluster
-        run: |
-          aws ecs create-cluster --cluster-name fragments-cluster --region us-east-1 || echo "Cluster already exists"
+    - name: Build, tag, and push image to Amazon ECR
+      id: build-image
+      env:
+        ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        IMAGE_TAG: ${{ github.sha }}
+      run: |
+        docker build -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
+        docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+        echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" >> $GITHUB_OUTPUT
 
-      - name: Delete existing service if it exists
-        run: |
-          SERVICE_STATUS=$(aws ecs describe-services --cluster fragments-cluster --services fragments-service --region us-east-1 --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
-          echo "Current service status: $SERVICE_STATUS"
-          
-          if [ "$SERVICE_STATUS" = "ACTIVE" ]; then
-            echo "Deleting active service..."
-            aws ecs update-service --cluster fragments-cluster --service fragments-service --desired-count 0 --region us-east-1
-            aws ecs wait services-stable --cluster fragments-cluster --services fragments-service --region us-east-1
-            aws ecs delete-service --cluster fragments-cluster --service fragments-service --force --region us-east-1
-            echo "Service deleted"
-          elif [ "$SERVICE_STATUS" = "DRAINING" ] || [ "$SERVICE_STATUS" = "INACTIVE" ]; then
-            echo "Service is in $SERVICE_STATUS state, force deleting..."
-            aws ecs delete-service --cluster fragments-cluster --service fragments-service --force --region us-east-1
-            echo "Service force deleted"
-          else
-            echo "No existing service to delete or service already deleted"
-          fi
-          
-          # Wait for service to be fully deleted and check if it's gone
-          echo "Waiting for service deletion to complete..."
-          sleep 60
-          
-          # Check if service still exists
-          REMAINING_STATUS=$(aws ecs describe-services --cluster fragments-cluster --services fragments-service --region us-east-1 --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
-          echo "Remaining service status: $REMAINING_STATUS"
-          
-          if [ "$REMAINING_STATUS" != "NONE" ]; then
-            echo "Service still exists, waiting longer..."
-            sleep 120
-            aws ecs delete-service --cluster fragments-cluster --service fragments-service --force --region us-east-1 2>/dev/null || echo "Service already deleted"
-          fi
+    - name: Fill in the new image ID in the Amazon ECS task definition
+      id: task-def
+      uses: aws-actions/amazon-ecs-render-task-definition@v1
+      with:
+        task-definition: fragments-definition.json
+        container-name: ${{ env.CONTAINER_NAME }}
+        image: ${{ steps.build-image.outputs.image }}
 
-      - name: Login to Amazon ECR
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
+    - name: Deploy Amazon ECS task definition
+      uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+      with:
+        task-definition: ${{ steps.task-def.outputs.task-definition }}
+        service: ${{ env.ECS_SERVICE }}
+        cluster: ${{ env.ECS_CLUSTER }}
+        wait-for-service-stability: true
+        wait-for-minutes: 10
 
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: |
-            463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:latest
-            463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:${{ github.ref_name }}
+    - name: Check if service exists
+      id: check-service
+      run: |
+        if aws ecs describe-services --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }} --query 'services[0].status' --output text 2>/dev/null | grep -q "ACTIVE\|DRAINING"; then
+          echo "exists=true" >> $GITHUB_OUTPUT
+        else
+          echo "exists=false" >> $GITHUB_OUTPUT
+        fi
 
-      - name: Update task definition with new image
-        run: |
-          # Update the image in the task definition
-          sed -i "s|463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:latest|463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:${{ github.ref_name }}|g" fragments-definition.json
-          
-      - name: Fill in the new image ID in the Amazon ECS task definition
-        id: update-task-def
-        uses: aws-actions/amazon-ecs-render-task-definition@v1
-        with:
-          task-definition: fragments-definition.json
-          container-name: fragments-container
-          image: 463022975835.dkr.ecr.us-east-1.amazonaws.com/fragments:${{ github.ref_name }}
-          environment-variables: |
-            LOG_LEVEL=info
-            NODE_ENV=production
-            AWS_REGION=us-east-1
-            AWS_S3_BUCKET_NAME=jpatel391-fragments
-            AWS_DYNAMODB_TABLE_NAME=fragments
-            HTPASSWD_FILE=/app/tests/.htpasswd
-            PORT=80
+    - name: Create ECS service if it doesn't exist
+      if: steps.check-service.outputs.exists == 'false'
+      run: |
+        echo "Creating new ECS service with load balancer..."
+        aws ecs create-service \
+          --cluster ${{ env.ECS_CLUSTER }} \
+          --service-name ${{ env.ECS_SERVICE }} \
+          --task-definition ${{ env.ECS_TASK_DEFINITION }} \
+          --desired-count 1 \
+          --launch-type FARGATE \
+          --network-configuration "awsvpcConfiguration={subnets=[subnet-02ea993f940849bc8,subnet-037fdfe93649544d2],securityGroups=[sg-0e3ebb7abe3ba7491],assignPublicIp=ENABLED}" \
+          --load-balancers "targetGroupArn=arn:aws:elasticloadbalancing:us-east-1:463022975835:targetgroup/fragments-tg/7fce05a87421a7aa,containerName=${{ env.CONTAINER_NAME }},containerPort=80" \
+          --health-check-grace-period-seconds 60
 
-      - name: Deploy Amazon ECS task definition
-        run: |
-          # Register the task definition using the rendered version
-          aws ecs register-task-definition --cli-input-json file://${{ steps.update-task-def.outputs.task-definition }} --region us-east-1
+    - name: Update ECS service if it exists
+      if: steps.check-service.outputs.exists == 'true'
+      run: |
+        echo "Updating existing ECS service..."
+        aws ecs update-service \
+          --cluster ${{ env.ECS_CLUSTER }} \
+          --service ${{ env.ECS_SERVICE }} \
+          --task-definition ${{ env.ECS_TASK_DEFINITION }}
+
+    - name: Wait for service stability
+      run: |
+        echo "Waiting for service to become stable..."
+        aws ecs wait services-stable \
+          --cluster ${{ env.ECS_CLUSTER }} \
+          --services ${{ env.ECS_SERVICE }}
+
+    - name: Verify deployment
+      run: |
+        echo "Verifying deployment..."
+        SERVICE_STATUS=$(aws ecs describe-services --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }} --query 'services[0].status' --output text)
+        RUNNING_COUNT=$(aws ecs describe-services --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }} --query 'services[0].runningCount' --output text)
+        DESIRED_COUNT=$(aws ecs describe-services --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }} --query 'services[0].desiredCount' --output text)
+        
+        echo "Service Status: $SERVICE_STATUS"
+        echo "Running Tasks: $RUNNING_COUNT"
+        echo "Desired Tasks: $DESIRED_COUNT"
+        
+        if [ "$SERVICE_STATUS" = "ACTIVE" ] && [ "$RUNNING_COUNT" = "$DESIRED_COUNT" ]; then
+          echo "✅ Deployment successful! Service is running with $RUNNING_COUNT tasks."
+        else
+          echo "❌ Deployment verification failed!"
+          exit 1
+        fi
+
+    - name: Test load balancer endpoint
+      run: |
+        echo "Testing load balancer endpoint..."
+        # Get the load balancer DNS name
+        LB_DNS=$(aws elbv2 describe-load-balancers --names fragments-lb --query 'LoadBalancers[0].DNSName' --output text)
+        
+        if [ "$LB_DNS" != "None" ]; then
+          echo "Load Balancer DNS: $LB_DNS"
           
-          # Double-check that no service exists before creating
-          FINAL_CHECK=$(aws ecs describe-services --cluster fragments-cluster --services fragments-service --region us-east-1 --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
-          echo "Final service check: $FINAL_CHECK"
+          # Wait a bit for the service to be fully ready
+          sleep 30
           
-          if [ "$FINAL_CHECK" != "NONE" ]; then
-            echo "Service still exists, force deleting one more time..."
-            aws ecs delete-service --cluster fragments-cluster --service fragments-service --force --region us-east-1
-            echo "Waiting for service to be fully deleted..."
-            
-            # Wait for service to be completely gone
-            while true; do
-              SERVICE_STATUS=$(aws ecs describe-services --cluster fragments-cluster --services fragments-service --region us-east-1 --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
-              echo "Current service status: $SERVICE_STATUS"
-              
-              if [ "$SERVICE_STATUS" = "NONE" ]; then
-                echo "Service successfully deleted"
-                break
-              elif [ "$SERVICE_STATUS" = "DRAINING" ]; then
-                echo "Service still draining, waiting 30 seconds..."
-                sleep 30
-              else
-                echo "Service status: $SERVICE_STATUS, waiting 15 seconds..."
-                sleep 15
-              fi
-            done
-          fi
-          
-          # Create new service with load balancer configuration
-          aws ecs create-service \
-            --cluster fragments-cluster \
-            --service-name fragments-service \
-            --task-definition fragments-task \
-            --desired-count 1 \
-            --launch-type FARGATE \
-            --network-configuration "awsvpcConfiguration={subnets=[subnet-02ea993f940849bc8,subnet-037fdfe93649544d2],securityGroups=[sg-0e3ebb7abe3ba7491],assignPublicIp=ENABLED}" \
-            --load-balancers "targetGroupArn=arn:aws:elasticloadbalancing:us-east-1:463022975835:targetgroup/fragments-tg/7fce05a87421a7aa,containerName=fragments-container,containerPort=80" \
-            --region us-east-1
-          
-          # Wait for service to be stable
-          aws ecs wait services-stable \
-            --cluster fragments-cluster \
-            --services fragments-service \
-            --region us-east-1
+          # Test the endpoint
+          for i in {1..5}; do
+            echo "Test attempt $i..."
+            if curl -f -s "http://$LB_DNS/" > /dev/null; then
+              echo "✅ Load balancer endpoint is responding successfully!"
+              break
+            else
+              echo "Attempt $i failed, waiting 10 seconds..."
+              sleep 10
+            fi
+          done
+        else
+          echo "⚠️ Load balancer not found, skipping endpoint test"
+        fi
