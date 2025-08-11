@@ -54,16 +54,36 @@ jobs:
     - name: Check if service exists
       id: check-service
       run: |
-        if aws ecs describe-services --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }} --query 'services[0].status' --output text 2>/dev/null | grep -q "ACTIVE\|DRAINING"; then
+        echo "Checking if ECS service exists..."
+        
+        # Try to describe the service
+        SERVICE_STATUS=$(aws ecs describe-services --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }} --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
+        
+        echo "Service status: $SERVICE_STATUS"
+        
+        if [ "$SERVICE_STATUS" != "NONE" ]; then
+          echo "Service exists (status: $SERVICE_STATUS)"
           echo "exists=true" >> $GITHUB_OUTPUT
         else
+          echo "Service does not exist"
           echo "exists=false" >> $GITHUB_OUTPUT
         fi
 
-    - name: Create ECS service if it doesn't exist
-      if: steps.check-service.outputs.exists == 'false'
+    - name: Delete existing service if it exists
+      if: steps.check-service.outputs.exists == 'true'
       run: |
-        echo "Creating new ECS service with load balancer..."
+        echo "Service exists, deleting it to create fresh..."
+        aws ecs update-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_SERVICE }} --desired-count 0
+        aws ecs wait services-stable --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }}
+        aws ecs delete-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_SERVICE }} --force
+        echo "✅ Existing service deleted"
+        
+        # Wait for cleanup
+        sleep 15
+
+    - name: Create fresh ECS service
+      run: |
+        echo "Creating fresh ECS service with load balancer..."
         aws ecs create-service \
           --cluster ${{ env.ECS_CLUSTER }} \
           --service-name ${{ env.ECS_SERVICE }} \
@@ -73,15 +93,19 @@ jobs:
           --network-configuration "awsvpcConfiguration={subnets=[subnet-02ea993f940849bc8,subnet-037fdfe93649544d2],securityGroups=[sg-0e3ebb7abe3ba7491],assignPublicIp=ENABLED}" \
           --load-balancers "targetGroupArn=arn:aws:elasticloadbalancing:us-east-1:463022975835:targetgroup/fragments-tg/7fce05a87421a7aa,containerName=${{ env.CONTAINER_NAME }},containerPort=80" \
           --health-check-grace-period-seconds 60
+        
+        echo "Service creation initiated. Waiting for it to become stable..."
+        aws ecs wait services-stable --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }}
+        echo "✅ Service created and stable!"
 
-    - name: Update ECS service if it exists
-      if: steps.check-service.outputs.exists == 'true'
+    - name: Update ECS service with new task definition
       run: |
-        echo "Updating existing ECS service..."
+        echo "Updating ECS service with new task definition..."
         aws ecs update-service \
           --cluster ${{ env.ECS_CLUSTER }} \
           --service ${{ env.ECS_SERVICE }} \
           --task-definition ${{ env.ECS_TASK_DEFINITION }}
+        echo "✅ Service update initiated!"
 
     - name: Deploy Amazon ECS task definition
       uses: aws-actions/amazon-ecs-deploy-task-definition@v1
