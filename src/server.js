@@ -4,8 +4,8 @@ const stoppable = require('stoppable'); // Allows graceful shutdown
 const logger = require('./logger');     // Your Pino logger
 const app = require('./app');           // Your Express app
 
-// Use PORT from environment or default to 8080
-const port = parseInt(process.env.PORT || '8080', 10);
+// Use PORT from environment or default to 80
+const port = parseInt(process.env.PORT || '80', 10);
 
 // Start the server
 const server = stoppable(

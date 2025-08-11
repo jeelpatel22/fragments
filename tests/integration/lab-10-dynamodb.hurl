@@ -45,7 +45,7 @@ user1@email.com:Test123!
 
 # Step 8: Confirm 200 response and verify fragments are returned
 HTTP/1.1 200
-Content-Type: application/json
+Content-Type: application/json; charset=utf-8
 [Asserts]
 jsonpath "$" != null
 
@@ -56,7 +56,7 @@ user1@email.com:Test123!
 
 # Step 10: Confirm 200 response and verify expanded fragments
 HTTP/1.1 200
-Content-Type: application/json
+Content-Type: application/json; charset=utf-8
 [Asserts]
 jsonpath "$" != null
 

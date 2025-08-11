@@ -2,6 +2,9 @@ services:
   fragments:
     init: true
     build: .
+    depends_on:
+      - localstack
+      - dynamodb-local
     environment:
       - API_URL=http://localhost:80
       - HTPASSWD_FILE=tests/.htpasswd

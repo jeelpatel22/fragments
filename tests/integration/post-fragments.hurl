@@ -14,7 +14,7 @@ jsonpath "$.fragment.ownerId" == "user1@email.com"
 jsonpath "$.fragment.created" isString
 jsonpath "$.fragment.updated" isString
 jsonpath "$.fragment.type" == "text/plain"
-jsonpath "$.fragment.size" == 19
+jsonpath "$.fragment.size" == 12
 [Captures]
 url: header "Location"
 GET {{url}}
@@ -22,6 +22,6 @@ GET {{url}}
 user1@email.com:Test123!
 HTTP/1.1 200
 Content-Type: text/plain
-Content-Length: 19
+Content-Length: 12
 [Asserts]
 body == "Hello World!"
