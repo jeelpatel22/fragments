@@ -1,5 +1,5 @@
 # Health Check Test
-GET http://localhost:8080
+GET http://localhost:80
 HTTP/1.1 200
 Cache-Control: no-cache
 [Asserts]

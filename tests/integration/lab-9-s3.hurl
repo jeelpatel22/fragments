@@ -2,7 +2,7 @@
 # This test verifies that fragments can be created, retrieved, and deleted using S3 storage
 
 # Step 1: POST a new text fragment
-POST http://localhost:8080/v1/fragments
+POST http://localhost:80/v1/fragments
 Content-Type: text/plain
 [BasicAuth]
 user1@email.com:Test123!

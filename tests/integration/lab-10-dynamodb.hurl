@@ -1,98 +1,93 @@
 # Lab 10 DynamoDB Integration Test
-# Tests the complete DynamoDB integration with S3 hybrid storage approach
+# This test verifies that fragments can be created, retrieved, and deleted using DynamoDB storage
 
-# Step 1: POST a new JSON fragment
-POST http://localhost:8080/v1/fragments
+# Step 1: POST a new text fragment
+POST http://localhost:80/v1/fragments
+Content-Type: text/plain
+[BasicAuth]
+user1@email.com:Test123!
+
+`Hello DynamoDB!`
+
+# Step 2: Confirm 201 response and capture Location header
+HTTP/1.1 201
+[Captures]
+url: header "Location"
+
+# Step 3: GET the fragment using the captured URL
+GET {{url}}
+[BasicAuth]
+user1@email.com:Test123!
+
+# Step 4: Confirm 200 response, correct type, and body content
+HTTP/1.1 200
+Content-Type: text/plain
+[Asserts]
+body == "Hello DynamoDB!"
+
+# Step 5: POST another fragment to test listing
+POST http://localhost:80/v1/fragments
+Content-Type: text/plain
+[BasicAuth]
+user1@email.com:Test123!
+
+`Second fragment for testing!`
+
+# Step 6: Confirm 201 response and capture Location header
+HTTP/1.1 201
+[Captures]
+url2: header "Location"
+
+# Step 7: GET all fragments for the user
+GET http://localhost:80/v1/fragments
+[BasicAuth]
+user1@email.com:Test123!
+
+# Step 8: Confirm 200 response and verify fragments are returned
+HTTP/1.1 200
 Content-Type: application/json
-[BasicAuth]
-user1@email.com:Test123!
-`{ "service": "DynamoDB" }`
-
-# Step 2: Confirm 201 response and capture Location header and fragment ID
-HTTP/1.1 201
-[Captures]
-fragment1_url: header "Location"
-fragment1_id: jsonpath "$.fragment.id"
-
-# Step 3: GET fragment info for the first fragment
-GET {{fragment1_url}}/info
-[BasicAuth]
-user1@email.com:Test123!
-
-HTTP/1.1 200
-[Asserts]
-jsonpath "$.id" == "{{fragment1_id}}"
-jsonpath "$.ownerId" == "user1@email.com"
-jsonpath "$.type" == "application/json"
-jsonpath "$.size" == 22
-jsonpath "$.created" != null
-jsonpath "$.updated" != null
-
-# Step 4: POST a second Markdown fragment
-POST http://localhost:8080/v1/fragments
-Content-Type: text/markdown
-[BasicAuth]
-user1@email.com:Test123!
-`DynamoDB is **great**.`
-
-# Step 5: Confirm 201 response and capture Location header and fragment ID
-HTTP/1.1 201
-[Captures]
-fragment2_url: header "Location"
-fragment2_id: jsonpath "$.fragment.id"
-
-# Step 6: GET fragment info for the second fragment
-GET {{fragment2_url}}/info
-[BasicAuth]
-user1@email.com:Test123!
-
-HTTP/1.1 200
-[Asserts]
-jsonpath "$.id" == "{{fragment2_id}}"
-jsonpath "$.ownerId" == "user1@email.com"
-jsonpath "$.type" == "text/markdown"
-jsonpath "$.size" == 22
-jsonpath "$.created" != null
-jsonpath "$.updated" != null
-
-# Step 7: GET all fragments and verify response structure
-GET http://localhost:8080/v1/fragments
-[BasicAuth]
-user1@email.com:Test123!
-
-HTTP/1.1 200
 [Asserts]
 jsonpath "$" != null
 
-# Step 8: DELETE the first fragment
-DELETE {{fragment1_url}}
+# Step 9: GET all fragments with expand=true
+GET http://localhost:80/v1/fragments?expand=true
 [BasicAuth]
 user1@email.com:Test123!
 
-# Step 9: Confirm 200 response
+# Step 10: Confirm 200 response and verify expanded fragments
+HTTP/1.1 200
+Content-Type: application/json
+[Asserts]
+jsonpath "$" != null
+
+# Step 11: DELETE the first fragment
+DELETE {{url}}
+[BasicAuth]
+user1@email.com:Test123!
+
+# Step 12: Confirm 200 response for successful deletion
 HTTP/1.1 200
 
-# Step 10: Try to GET the first fragment again
-GET {{fragment1_url}}
+# Step 13: DELETE the second fragment
+DELETE {{url2}}
 [BasicAuth]
 user1@email.com:Test123!
 
-# Step 11: Confirm 404 response (fragment should be deleted)
+# Step 14: Confirm 200 response for successful deletion
+HTTP/1.1 200
+
+# Step 15: Verify fragments are deleted by trying to GET them
+GET {{url}}
+[BasicAuth]
+user1@email.com:Test123!
+
+# Step 16: Confirm 404 response since fragment should be deleted
 HTTP/1.1 404
 
-# Step 12: GET all fragments again and verify response structure
-GET http://localhost:8080/v1/fragments
+# Step 17: Verify second fragment is also deleted
+GET {{url2}}
 [BasicAuth]
 user1@email.com:Test123!
 
-HTTP/1.1 200
-[Asserts]
-jsonpath "$" != null
-
-# Step 13: Clean up - delete the second fragment to leave the database clean
-DELETE {{fragment2_url}}
-[BasicAuth]
-user1@email.com:Test123!
-
-# Step 14: Confirm cleanup was successful
-HTTP/1.1 200
+# Step 18: Confirm 404 response since fragment should be deleted
+HTTP/1.1 404

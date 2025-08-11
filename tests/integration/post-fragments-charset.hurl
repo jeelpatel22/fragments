@@ -1,4 +1,4 @@
-POST http://localhost:8080/v1/fragments
+POST http://localhost:80/v1/fragments
 Content-Type: text/plain; charset=utf-8
 [BasicAuth]
 user1@email.com:Test123!

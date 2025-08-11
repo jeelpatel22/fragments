@@ -35,7 +35,7 @@ module.exports = async (req, res) => {
     await fragment.setData(bufferData);
     await fragment.save();
 
-    const apiUrl = process.env.API_URL || 'http://localhost:8080';
+    const apiUrl = process.env.API_URL || 'http://localhost:80';
     res.setHeader('Location', `${apiUrl}/v1/fragments/${fragment.id}`);
 
     return res.status(201).json(createSuccessResponse({ fragment }));
