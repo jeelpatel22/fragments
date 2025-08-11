@@ -22,3 +22,4 @@ echo "Cleaning up S3 bucket..."
 aws --endpoint-url=http://localhost:4566 s3 rm s3://fragments --recursive || true
 
 echo "Database cleanup completed!"
+

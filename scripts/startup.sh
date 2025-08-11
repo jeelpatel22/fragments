@@ -40,3 +40,4 @@ echo "DynamoDB table is ready!"
 
 echo "All AWS resources are ready! Starting the application..."
 exec node src/index.js
+

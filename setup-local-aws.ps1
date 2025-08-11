@@ -40,3 +40,4 @@ aws --endpoint-url=http://localhost:8000 dynamodb wait table-exists --table-name
 
 Write-Host "Local AWS resources setup complete!"
 
+
