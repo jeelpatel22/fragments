@@ -99,8 +99,36 @@ jobs:
         # Ensure we have a clean slate
         echo "Double-checking no service exists..."
         aws ecs delete-service --cluster ${{ env.ECS_CLUSTER }} --service ${{ env.ECS_SERVICE }} --force 2>/dev/null || echo "No service to delete"
+        
+        # Wait for service to be completely drained and deleted
+        echo "Waiting for service to be completely drained and deleted..."
+        while true; do
+          SERVICE_STATUS=$(aws ecs describe-services --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }} --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
+          echo "Current service status: $SERVICE_STATUS"
+          
+          if [ "$SERVICE_STATUS" = "NONE" ]; then
+            echo "✅ Service successfully deleted"
+            break
+          elif [ "$SERVICE_STATUS" = "DRAINING" ]; then
+            echo "Service still draining, waiting 30 seconds..."
+            sleep 30
+          else
+            echo "Service status: $SERVICE_STATUS, waiting 15 seconds..."
+            sleep 15
+          fi
+        done
+        
+        echo "Service cleanup completed. Waiting additional 10 seconds for stability..."
         sleep 10
         
+        # Final verification that service is completely gone
+        FINAL_CHECK=$(aws ecs describe-services --cluster ${{ env.ECS_CLUSTER }} --services ${{ env.ECS_SERVICE }} --query 'services[0].status' --output text 2>/dev/null || echo "NONE")
+        if [ "$FINAL_CHECK" != "NONE" ]; then
+          echo "❌ Service still exists with status: $FINAL_CHECK. Cannot proceed."
+          exit 1
+        fi
+        
+        echo "✅ Service completely removed. Proceeding with creation..."
         echo "Creating fresh ECS service..."
         aws ecs create-service \
           --cluster ${{ env.ECS_CLUSTER }} \
