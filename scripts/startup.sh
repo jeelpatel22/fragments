@@ -35,13 +35,18 @@ else
 
     # Create DynamoDB table
     echo "Creating DynamoDB table: fragments"
-    aws --endpoint-url=http://dynamodb-local:8000 \
-      dynamodb create-table \
-        --table-name fragments \
-        --attribute-definitions AttributeName=ownerId,AttributeType=S AttributeName=id,AttributeType=S \
-        --key-schema AttributeName=ownerId,KeyType=HASH AttributeName=id,AttributeType=RANGE \
-        --provisioned-throughput ReadCapacityUnits=10,WriteCapacityUnits=5 \
-        --region us-east-1
+    # Check if table already exists
+    if aws --endpoint-url=http://dynamodb-local:8000 dynamodb describe-table --table-name fragments --region us-east-1 >/dev/null 2>&1; then
+      echo "DynamoDB table already exists"
+    else
+      aws --endpoint-url=http://dynamodb-local:8000 \
+        dynamodb create-table \
+          --table-name fragments \
+          --attribute-definitions AttributeName=ownerId,AttributeType=S AttributeName=id,AttributeType=S \
+          --key-schema AttributeName=ownerId,KeyType=HASH AttributeName=id,KeyType=RANGE \
+          --provisioned-throughput ReadCapacityUnits=10,WriteCapacityUnits=5 \
+          --region us-east-1 || echo "Table creation failed, continuing..."
+    fi
 
     # Wait for table to be created
     echo "Waiting for DynamoDB table to be ready..."
