@@ -23,8 +23,13 @@ app.use(cors({
 app.use(compression());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+// Raw parsers for binary uploads
 app.use(express.raw({ type: 'application/octet-stream' }));
+app.use(express.raw({ type: 'image/*' }));
+// Support text bodies
 app.use(express.text({ type: 'text/*' }));
+// Support YAML bodies as plain text
+app.use(express.text({ type: ['application/yaml', 'application/x-yaml'] }));
 
 // Passport JWT or Basic Auth middleware
 passport.use(strategy());
