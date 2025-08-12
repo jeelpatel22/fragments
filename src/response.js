@@ -1,8 +1,5 @@
-module.exports.createSuccessResponse = function (data = {}) {
-  return {
-    status: 'ok',
-    ...data,
-  };
+module.exports.createSuccessResponse = function (data) {
+  return data !== undefined ? { status: 'ok', data } : { status: 'ok' };
 };
 
 module.exports.createErrorResponse = function (code, message) {

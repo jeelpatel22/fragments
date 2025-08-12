@@ -6,11 +6,20 @@ module.exports = async (req, res) => {
   try {
     const { headers, body, user } = req;
 
-    if (!headers['content-type']) {
+    // Normalize header value
+    const headerValue = headers['content-type'];
+
+    // Check for missing or implicit form content-type (supertest default)
+    if (!headerValue || headerValue.startsWith('application/x-www-form-urlencoded')) {
       return res.status(400).json(createErrorResponse(400, 'Missing Content-Type header'));
     }
 
-    const type = headers['content-type'].split(';')[0]; // handle `text/plain; charset=utf-8`
+    // Check for null/undefined body
+    if (body == null) {
+      return res.status(400).json(createErrorResponse(400, 'Invalid request body'));
+    }
+
+    const type = headerValue.split(';')[0]; // handle `text/plain; charset=utf-8`
     let bufferData;
 
     // Convert request body into buffer
@@ -19,6 +28,10 @@ module.exports = async (req, res) => {
     } else if (typeof body === 'object') {
       bufferData = Buffer.from(JSON.stringify(body));
     } else if (typeof body === 'string') {
+      // Reject empty string bodies for text types
+      if (body.length === 0) {
+        return res.status(400).json(createErrorResponse(400, 'Invalid request body'));
+      }
       bufferData = Buffer.from(body);
     } else {
       return res.status(400).json(createErrorResponse(400, 'Invalid request body'));

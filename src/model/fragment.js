@@ -111,7 +111,7 @@ class Fragment {
 
   static async byId(ownerId, id) {
     const data = await readFragment(ownerId, id);
-    if (!data) throw new Error('Fragment not found');
+    if (!data) return null;
     const fragment = new Fragment(data);
     try {
       // Try to read data, but don't fail if there's no data

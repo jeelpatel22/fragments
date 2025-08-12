@@ -1,7 +1,6 @@
 const express = require('express');
 const { version, author } = require('../../package.json');
 const { createSuccessResponse } = require('../response');
-const { authenticate } = require('../auth'); // ✅ ADD THIS
 
 const router = express.Router();
 
@@ -25,8 +24,5 @@ router.get('/health', (req, res) => {
     })
   );
 });
-
-// ✅ PROTECT this route with authentication
-router.use('/v1', authenticate(), require('./api'));
 
 module.exports = router;

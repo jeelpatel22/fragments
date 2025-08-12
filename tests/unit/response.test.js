@@ -1,20 +1,23 @@
-const { createErrorResponse, createSuccessResponse } = require('../../src/response');
+const { createSuccessResponse, createErrorResponse } = require('../../src/response');
 
 describe('API Responses', () => {
   test('createErrorResponse()', () => {
-    const result = createErrorResponse(404, 'not found');
-    expect(result).toEqual({
-      status: 'error',
-      error: { code: 404, message: 'not found' },
-    });
+    const error = createErrorResponse(400, 'Bad Request');
+    expect(error.status).toBe('error');
+    expect(error.error.code).toBe(400);
+    expect(error.error.message).toBe('Bad Request');
   });
 
   test('createSuccessResponse()', () => {
-    expect(createSuccessResponse()).toEqual({ status: 'ok' });
+    const response = createSuccessResponse();
+    expect(response.status).toBe('ok');
+    expect(response.data).toBeUndefined();
   });
 
   test('createSuccessResponse(data)', () => {
-    const result = createSuccessResponse({ a: 1 });
-    expect(result).toEqual({ status: 'ok', a: 1 });
+    const data = { message: 'Success' };
+    const response = createSuccessResponse(data);
+    expect(response.status).toBe('ok');
+    expect(response.data).toBe(data);
   });
 });

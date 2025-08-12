@@ -10,9 +10,10 @@
     "url": "git+https://github.com/jeelpatel22/fragments.git"
   },
   "scripts": {
-    "test": "jest -c jest.config.js --runInBand --",
+    "test": "jest -c jest.config.js --runInBand",
     "test:watch": "jest -c jest.config.js --runInBand --watch --",
-    "coverage": "jest -c jest.config.js --runInBand --coverage",
+    "coverage": "jest -c jest.config.js --runInBand --coverage --coverageReporters=text --coverageReporters=text-summary",
+    "coverage:detailed": "jest -c jest.config.js --runInBand --coverage --coverageReporters=text --coverageReporters=text-summary --coverageReporters=html",
     "lint": "eslint \"./src/**/*.js\" \"tests/**/*.js\"",
     "start": "node src/index.js",
     "dev": "cross-env LOG_LEVEL=debug nodemon ./src/index.js --watch src",
@@ -37,6 +38,7 @@
     "@aws-sdk/lib-dynamodb": "^3.864.0",
     "aws-jwt-verify": "^5.1.0",
     "compression": "^1.8.0",
+    "content-type": "^1.0.5",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
@@ -47,6 +49,8 @@
     "pino": "^9.6.0",
     "pino-http": "^10.4.0",
     "pino-pretty": "^13.0.0",
-    "stoppable": "^1.1.0"
+    "sharp": "^0.34.3",
+    "stoppable": "^1.1.0",
+    "yaml": "^2.8.1"
   }
 }

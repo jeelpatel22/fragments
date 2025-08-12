@@ -1,7 +1,7 @@
 const { Fragment } = require('../../model/fragment');
 const { createErrorResponse } = require('../../response');
-const MarkdownIt = require('markdown-it'); // Corrected import name
-const md = new MarkdownIt(); // Initialized markdown parser
+const MarkdownIt = require('markdown-it');
+const md = new MarkdownIt();
 const logger = require('../../logger');
 
 module.exports = async (req, res) => {
@@ -14,6 +14,11 @@ module.exports = async (req, res) => {
     }, 'GET request received');
     
     const fragment = await Fragment.byId(req.user, req.params.id);
+    if (!fragment) {
+      logger.warn({ id: req.params.id, user: req.user }, 'Fragment not found');
+      return res.status(404).json(createErrorResponse(404, 'Fragment not found'));
+    }
+    
     const data = await fragment.getData();
     
     logger.debug({ 
@@ -34,7 +39,7 @@ module.exports = async (req, res) => {
     // If the request is for /fragments/:id.html and the fragment is markdown, convert to HTML
     if (fragment.type === 'text/markdown' && req.params.ext === 'html') {
       logger.debug('Converting markdown to HTML');
-      res.setHeader('Content-Type', 'text/html');
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.status(200).send(md.render(data.toString()));
       return;
     }
