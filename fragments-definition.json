@@ -23,34 +23,14 @@
       ],
       "cpu": 256,
       "environment": [
-        {
-          "name": "AWS_REGION",
-          "value": "us-east-1"
-        },
-        {
-          "name": "PORT",
-          "value": "80"
-        },
-        {
-          "name": "HTPASSWD_FILE",
-          "value": "/app/tests/.htpasswd"
-        },
-        {
-          "name": "AWS_S3_BUCKET_NAME",
-          "value": "jpatel391-fragments"
-        },
-        {
-          "name": "NODE_ENV",
-          "value": "production"
-        },
-        {
-          "name": "AWS_DYNAMODB_TABLE_NAME",
-          "value": "fragments"
-        },
-        {
-          "name": "LOG_LEVEL",
-          "value": "info"
-        }
+        { "name": "AWS_REGION", "value": "us-east-1" },
+        { "name": "PORT", "value": "80" },
+        { "name": "AWS_S3_BUCKET_NAME", "value": "jpatel391-fragments" },
+        { "name": "NODE_ENV", "value": "production" },
+        { "name": "AWS_DYNAMODB_TABLE_NAME", "value": "fragments" },
+        { "name": "LOG_LEVEL", "value": "info" },
+        { "name": "AWS_COGNITO_POOL_ID", "value": "us-east-1_I0HiCcNzL" },
+        { "name": "AWS_COGNITO_CLIENT_ID", "value": "53lkg3nbp11fqunpjph06e9o77" }
       ],
       "mountPoints": [],
       "memory": 512,
@@ -71,33 +51,15 @@
   "taskDefinitionArn": "arn:aws:ecs:us-east-1:463022975835:task-definition/fragments-task:1",
   "family": "fragments-task",
   "requiresAttributes": [
-    {
-      "name": "com.amazonaws.ecs.capability.logging-driver.awslogs"
-    },
-    {
-      "name": "ecs.capability.execution-role-awslogs"
-    },
-    {
-      "name": "com.amazonaws.ecs.capability.ecr-auth"
-    },
-    {
-      "name": "com.amazonaws.ecs.capability.docker-remote-api.1.19"
-    },
-    {
-      "name": "com.amazonaws.ecs.capability.docker-remote-api.1.21"
-    },
-    {
-      "name": "ecs.capability.task-iam-role"
-    },
-    {
-      "name": "ecs.capability.execution-role-ecr-pull"
-    },
-    {
-      "name": "com.amazonaws.ecs.capability.docker-remote-api.1.18"
-    },
-    {
-      "name": "ecs.capability.task-eni"
-    }
+    { "name": "com.amazonaws.ecs.capability.logging-driver.awslogs" },
+    { "name": "ecs.capability.execution-role-awslogs" },
+    { "name": "com.amazonaws.ecs.capability.ecr-auth" },
+    { "name": "com.amazonaws.ecs.capability.docker-remote-api.1.19" },
+    { "name": "com.amazonaws.ecs.capability.docker-remote-api.1.21" },
+    { "name": "ecs.capability.task-iam-role" },
+    { "name": "ecs.capability.execution-role-ecr-pull" },
+    { "name": "com.amazonaws.ecs.capability.docker-remote-api.1.18" },
+    { "name": "ecs.capability.task-eni" }
   ],
   "requiresCompatibilities": [
     "FARGATE"
