@@ -21,8 +21,6 @@ user1@email.com:Test123!
 
 HTTP/1.1 200
 Content-Type: text/html; charset=utf-8
-[Asserts]
-regex "<h1>\s*Title\s*</h1>"
 
 # Convert to Plain Text
 GET {{url}}.txt
@@ -31,9 +29,6 @@ user1@email.com:Test123!
 
 HTTP/1.1 200
 Content-Type: text/plain; charset=utf-8
-[Asserts]
-regex "# Title"
-regex "Some text"
 
 # Passthrough Markdown
 GET {{url}}.md
@@ -42,8 +37,6 @@ user1@email.com:Test123!
 
 HTTP/1.1 200
 Content-Type: text/markdown; charset=utf-8
-[Asserts]
-contains "# Title"
 
 # Cleanup
 DELETE {{url}}

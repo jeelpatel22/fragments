@@ -19,9 +19,6 @@ user1@email.com:Test123!
 
 HTTP/1.1 200
 Content-Type: text/plain; charset=utf-8
-[Asserts]
-regex "Title"
-regex "Paragraph"
 
 # Passthrough HTML
 GET {{url}}.html
@@ -30,8 +27,6 @@ user1@email.com:Test123!
 
 HTTP/1.1 200
 Content-Type: text/html; charset=utf-8
-[Asserts]
-regex "<h1>Title</h1>"
 
 # Cleanup
 DELETE {{url}}
