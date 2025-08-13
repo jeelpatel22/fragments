@@ -6,11 +6,7 @@ Content-Type: application/yaml
 [BasicAuth]
 user1@email.com:Test123!
 
-`name: test
-tags:
-  - a
-  - b
-count: 2`
+`name: test`
 
 HTTP/1.1 201
 [Captures]
