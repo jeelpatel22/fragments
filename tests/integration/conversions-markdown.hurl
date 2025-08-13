@@ -32,8 +32,8 @@ user1@email.com:Test123!
 HTTP/1.1 200
 Content-Type: text/plain; charset=utf-8
 [Asserts]
-contains "# Title"
-contains "Some text"
+regex "# Title"
+regex "Some text"
 
 # Passthrough Markdown
 GET {{url}}.md

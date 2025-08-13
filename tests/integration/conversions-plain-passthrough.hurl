@@ -20,7 +20,7 @@ user1@email.com:Test123!
 HTTP/1.1 200
 Content-Type: text/plain; charset=utf-8
 [Asserts]
-contains "hello world"
+regex "hello world"
 
 # Cleanup
 DELETE {{url}}
