@@ -6,9 +6,7 @@ Content-Type: text/markdown
 [BasicAuth]
 user1@email.com:Test123!
 
-`# Title
-
-Some text`
+`# Title\n\nSome text`
 
 HTTP/1.1 201
 [Captures]

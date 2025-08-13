@@ -18,7 +18,7 @@ GET {{url}}.yaml
 user1@email.com:Test123!
 
 HTTP/1.1 200
-Content-Type: application/yaml
+Content-Type: application/yaml; charset=utf-8
 
 # Cleanup
 DELETE {{url}}

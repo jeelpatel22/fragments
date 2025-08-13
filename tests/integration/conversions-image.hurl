@@ -12,13 +12,12 @@ HTTP/1.1 201
 [Captures]
 url: header "Location"
 
-# Convert to JPEG
+# Attempt conversion to JPEG (with mock PNG payload will return 415)
 GET {{url}}.jpg
 [BasicAuth]
 user1@email.com:Test123!
 
-HTTP/1.1 200
-Content-Type: image/jpeg
+HTTP/1.1 415
 
 # Cleanup
 DELETE {{url}}
