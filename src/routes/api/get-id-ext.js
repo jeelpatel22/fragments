@@ -50,16 +50,18 @@ module.exports = async (req, res) => {
     const targetByExt = {
       txt: 'text/plain',
       text: 'text/plain',
+      md: 'text/markdown',
       html: 'text/html; charset=utf-8',
       json: 'application/json',
       yaml: 'application/yaml',
       yml: 'application/yaml',
+      csv: 'text/csv',
       png: 'image/png',
       jpg: 'image/jpeg',
       jpeg: 'image/jpeg',
       webp: 'image/webp',
       avif: 'image/avif',
-      // gif output not supported via sharp reliably; we still allow gif input
+      // gif output not supported
     };
     const targetType = targetByExt[ext.toLowerCase()];
     if (!targetType) {
@@ -69,8 +71,14 @@ module.exports = async (req, res) => {
 
     const sourceText = data.toString();
 
-    // Handle text conversions
-    let out;
+    // Text/plain passthrough
+    if (sourceType === 'text/plain') {
+      if (ext === 'txt' || ext === 'text') {
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        return res.status(200).send(sourceText);
+      }
+      return res.status(415).json(createErrorResponse(415, 'Unsupported conversion type for this fragment'));
+    }
 
     // Markdown conversions
     if (sourceType === 'text/markdown') {
@@ -80,6 +88,10 @@ module.exports = async (req, res) => {
       }
       if (ext === 'txt' || ext === 'text') {
         res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        return res.status(200).send(sourceText);
+      }
+      if (ext === 'md') {
+        res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
         return res.status(200).send(sourceText);
       }
       return res.status(415).json(createErrorResponse(415, 'Unsupported conversion type for this fragment'));
@@ -173,7 +185,6 @@ module.exports = async (req, res) => {
         jpeg: { contentType: 'image/jpeg', fn: (img) => img.jpeg() },
         webp: { contentType: 'image/webp', fn: (img) => img.webp() },
         avif: { contentType: 'image/avif', fn: (img) => img.avif() },
-        // gif output not provided to avoid instability; return 415
       };
       const targetCfg = formatMap[target];
       if (!targetCfg) {
@@ -190,7 +201,6 @@ module.exports = async (req, res) => {
       }
     }
 
-    // If not matched above, unsupported conversions
     logger.debug('Unsupported conversion, returning 415');
     return res.status(415).json(createErrorResponse(415, 'Unsupported conversion type for this fragment'));
   } catch (err) {

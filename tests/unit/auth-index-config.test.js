@@ -32,3 +32,4 @@ describe('auth/index configuration', () => {
     expect(() => freshImport()).toThrow();
   });
 });
+

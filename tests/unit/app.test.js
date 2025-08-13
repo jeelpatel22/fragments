@@ -49,3 +49,4 @@ describe('App Configuration', () => {
     expect(res.body.status).toBe('ok');
   });
 });
+

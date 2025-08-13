@@ -16,3 +16,4 @@ describe('logger debug branch coverage', () => {
     expect(() => logger.debug('debug branch active')).not.toThrow();
   });
 });
+

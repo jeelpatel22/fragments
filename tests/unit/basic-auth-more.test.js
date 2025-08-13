@@ -6,3 +6,4 @@ describe('basic-auth module', () => {
     expect(typeof basic.authenticate).toBe('function');
   });
 });
+

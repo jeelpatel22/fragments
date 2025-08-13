@@ -17,3 +17,4 @@ describe('basic-auth env guard', () => {
     }).toThrow();
   });
 });
+

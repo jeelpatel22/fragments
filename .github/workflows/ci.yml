@@ -69,24 +69,12 @@ jobs:
       - name: Install node dependencies
         run: npm ci
       
-      - name: Install Hurl (with graceful fallback)
+      - name: Install Hurl and AWS CLI
         run: |
-          echo "Installing Hurl..."
-          if curl -L -o hurl.tar.gz https://github.com/Orange-OpenSource/hurl/releases/download/4.3.0/hurl-4.3.0-x86_64-unknown-linux-gnu.tar.gz; then
-            echo "Download successful"
-            tar -xzf hurl.tar.gz
-            if [ -f "./hurl" ]; then
-              sudo mv ./hurl /usr/local/bin/
-              echo "Hurl installed successfully"
-              hurl --version
-            else
-              echo "Hurl binary not found after extraction"
-              exit 0
-            fi
-          else
-            echo "Hurl download failed, will skip integration tests"
-            exit 0
-          fi
+          sudo apt-get update
+          sudo apt-get install -y hurl awscli
+          hurl --version
+          aws --version
       
       - name: Build Containers
         env:
@@ -142,6 +130,7 @@ jobs:
     name: Build and Push to Docker Hub
     needs: [lint, dockerfile-lint, unit-tests, integration-tests]
     runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != ''
     steps:
       - uses: actions/checkout@v4
 

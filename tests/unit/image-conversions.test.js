@@ -60,3 +60,4 @@ describe('Image conversions', () => {
     await request(app).delete(`/v1/fragments/${id}`).auth(user, pass).expect(200);
   });
 });
+

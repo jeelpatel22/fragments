@@ -42,3 +42,4 @@ describe('AWS data layer modules', () => {
     expect(typeof aws.deleteFragment).toBe('function');
   });
 });
+

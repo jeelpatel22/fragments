@@ -23,3 +23,4 @@ describe('root memory-db (Map-based)', () => {
     expect(db.get('user', 'a')).toBeUndefined();
   });
 });
+

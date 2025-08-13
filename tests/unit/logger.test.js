@@ -23,3 +23,4 @@ describe('Logger Configuration', () => {
     expect(() => logger.error(new Error('test error'))).not.toThrow();
   });
 });
+

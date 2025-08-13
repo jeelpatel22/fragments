@@ -5,3 +5,4 @@ describe('index bootstrap', () => {
     expect(() => require('../../src/index')).not.toThrow();
   });
 });
+

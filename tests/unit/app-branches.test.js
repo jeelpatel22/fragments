@@ -29,3 +29,4 @@ describe('app.js branches', () => {
     expect(res.status).toBe(404);
   });
 });
+

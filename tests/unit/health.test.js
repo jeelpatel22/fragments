@@ -24,3 +24,4 @@ describe('Health Endpoint', () => {
       .expect(200);
   });
 });
+

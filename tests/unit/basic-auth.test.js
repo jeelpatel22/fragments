@@ -37,3 +37,4 @@ describe('Basic Auth Strategy', () => {
       .expect(401);
   });
 });
+

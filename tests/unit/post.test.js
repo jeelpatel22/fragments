@@ -81,3 +81,4 @@ describe('POST /v1/fragments', () => {
     expect(res.body.error.message).toBe('Invalid request body');
   });
 });
+

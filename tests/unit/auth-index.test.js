@@ -28,3 +28,4 @@ describe('Auth Index Configuration', () => {
       .expect(200);
   });
 });
+

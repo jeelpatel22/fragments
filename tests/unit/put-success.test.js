@@ -36,3 +36,4 @@ describe('PUT /v1/fragments/:id success flow', () => {
       .expect(200);
   });
 });
+

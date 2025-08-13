@@ -1,30 +1,38 @@
-<<<<<<< HEAD
-# fragments
-=======
-# fragments
-Fragments API project
-## Running the Server
+# Fragments API
 
-Use the following npm scripts to work with the server:
+This service implements the Fragments HTTP API with support for text, JSON/YAML, and image fragments, plus server-side format conversions.
 
-- **Lint the code**
-  ```bash
-  npm run lint
+## Prerequisites
+- Node.js and npm
+- Docker and Docker Compose (for integration tests and local AWS emulation)
 
+## Scripts
+- Lint: `npm run lint`
+- Unit tests: `npm test`
+- Coverage: `npm run coverage` (or `coverage:detailed` for HTML report)
+- Start (local): `npm start`
+- Dev (watch + debug logs): `npm run dev`
 
-# fragments
+## Running Locally
+1. Install deps: `npm ci`
+2. Start API: `npm start`
+3. API will listen on port 80 inside container, or your local setup as configured.
 
-Fragments API project
+## Docker Compose (Local AWS S3/DynamoDB)
+From the `fragments` directory:
+```
+docker compose up -d
+./scripts/local-aws-setup.sh
+```
 
-## 📦 Prerequisites
-- Node.js
-- npm
-- Git
-- VS Code with the debugger configured
+This starts the API, LocalStack (S3), and DynamoDB Local, and creates buckets/tables.
 
-## 🚀 Running the Server
+## Integration Tests (Hurl)
+With the compose stack running and local AWS resources set up:
+```
+hurl --test --glob "tests/integration/**/*.hurl"
+```
 
-To start the server normally:
-```bash
-npm start
->>>>>>> 33a9663c9cd903b7511094ee87b0c2e805336495
+## Notes
+- Storage backend switches between in-memory and AWS based on `AWS_REGION` env var (`src/model/data/index.js`).
+- Some image conversions are supported via `sharp`; GIF output is not supported.

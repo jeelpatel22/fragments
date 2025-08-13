@@ -24,3 +24,4 @@ aws --endpoint-url=http://localhost:4566 s3 rm s3://fragments --recursive || tru
 echo "Database cleanup completed!"
 
 
+

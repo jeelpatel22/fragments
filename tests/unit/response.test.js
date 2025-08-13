@@ -21,3 +21,4 @@ describe('API Responses', () => {
     expect(response.data).toBe(data);
   });
 });
+
