@@ -9,12 +9,12 @@ HTTP/1.1 201
 [Asserts]
 header "Location" matches "^http://localhost:80/v1/fragments/[A-Za-z0-9_-]+$"
 jsonpath "$.status" == "ok"
-jsonpath "$.fragment.id" matches "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-jsonpath "$.fragment.ownerId" == "user1@email.com"
-jsonpath "$.fragment.created" isString
-jsonpath "$.fragment.updated" isString
-jsonpath "$.fragment.type" == "text/plain"
-jsonpath "$.fragment.size" == 12
+jsonpath "$.data.fragment.id" matches "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+jsonpath "$.data.fragment.ownerId" == "user1@email.com"
+jsonpath "$.data.fragment.created" isString
+jsonpath "$.data.fragment.updated" isString
+jsonpath "$.data.fragment.type" == "text/plain"
+jsonpath "$.data.fragment.size" == 12
 [Captures]
 url: header "Location"
 GET {{url}}
