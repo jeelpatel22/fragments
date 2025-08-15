@@ -27,7 +27,6 @@ PUT http://localhost:80/v1/fragments/{{fragment_id}}
 Authorization: Basic dXNlcjFAZW1haWwuY29tOlRlc3QxMjMh
 Content-Type: text/markdown
 
-# Updated Markdown Content
 `This is the updated content in markdown format.`
 
 HTTP/1.1 200
