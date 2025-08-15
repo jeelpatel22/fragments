@@ -45,11 +45,11 @@ PUT http://localhost:80/v1/fragments/{{fragment_id}}
 Authorization: Basic dXNlcjFAZW1haWwuY29tOlRlc3QxMjMh
 Content-Type: application/json
 
-{
+`{
   "message": "Updated JSON content",
   "timestamp": "2024-01-01T00:00:00.000Z",
   "count": 42
-}
+}`
 
 HTTP/1.1 200
 [Asserts]
@@ -66,11 +66,11 @@ PUT http://localhost:80/v1/fragments/{{fragment_id}}
 Authorization: Basic dXNlcjFAZW1haWwuY29tOlRlc3QxMjMh
 Content-Type: text/html
 
-<!DOCTYPE html>
+`<!DOCTYPE html>
 <html>
 <head><title>Updated HTML</title></head>
 <body><h1>Updated Content</h1><p>This is updated HTML content.</p></body>
-</html>
+</html>`
 
 HTTP/1.1 200
 [Asserts]
@@ -103,7 +103,7 @@ Content-Type: unsupported/type
 HTTP/1.1 400
 [Asserts]
 status == 400
-jsonpath "$.error.message" contains "Unsupported content type"
+jsonpath "$.error.message" contains "Unsupported content type: unsupported/type"
 
 # Test error case: Fragment not found (non-existent ID)
 PUT http://localhost:80/v1/fragments/non-existent-id
