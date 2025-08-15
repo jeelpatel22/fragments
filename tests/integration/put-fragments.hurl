@@ -6,7 +6,7 @@ POST http://localhost:80/v1/fragments
 Authorization: Basic dXNlcjFAZW1haWwuY29tOlRlc3QxMjMh
 Content-Type: text/plain
 
-This is a test fragment that will be updated.
+`This is a test fragment that will be updated.`
 
 HTTP/1.1 201
 [Asserts]
