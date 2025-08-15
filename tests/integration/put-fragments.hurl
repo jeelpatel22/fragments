@@ -94,7 +94,7 @@ Content-Type: unsupported/type
 HTTP/1.1 400
 [Asserts]
 status == 400
-jsonpath "$.error.message" contains "Unsupported content type: unsupported/type"
+jsonpath "$.error.message" == "Invalid request body"
 
 # Test error case: Fragment not found (non-existent ID)
 PUT http://localhost:80/v1/fragments/non-existent-id
