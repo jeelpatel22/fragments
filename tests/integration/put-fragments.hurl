@@ -28,7 +28,7 @@ Authorization: Basic dXNlcjFAZW1haWwuY29tOlRlc3QxMjMh
 Content-Type: text/markdown
 
 # Updated Markdown Content
-This is the updated content in markdown format.
+`This is the updated content in markdown format.`
 
 HTTP/1.1 200
 [Asserts]
@@ -86,7 +86,7 @@ jsonpath "$.data.fragment.size" > 0
 PUT http://localhost:80/v1/fragments/{{fragment_id}}
 Authorization: Basic dXNlcjFAZW1haWwuY29tOlRlc3QxMjMh
 
-Updated content without content-type header
+`Updated content without content-type header`
 
 HTTP/1.1 400
 [Asserts]
@@ -98,7 +98,7 @@ PUT http://localhost:80/v1/fragments/{{fragment_id}}
 Authorization: Basic dXNlcjFAZW1haWwuY29tOlRlc3QxMjMh
 Content-Type: unsupported/type
 
-Content with unsupported type
+`Content with unsupported type`
 
 HTTP/1.1 400
 [Asserts]
@@ -110,7 +110,7 @@ PUT http://localhost:80/v1/fragments/non-existent-id
 Authorization: Basic dXNlcjFAZW1haWwuY29tOlRlc3QxMjMh
 Content-Type: text/plain
 
-Content for non-existent fragment
+`Content for non-existent fragment`
 
 HTTP/1.1 404
 [Asserts]
@@ -121,7 +121,7 @@ jsonpath "$.error.message" == "Fragment not found"
 PUT http://localhost:80/v1/fragments/{{fragment_id}}
 Content-Type: text/plain
 
-Content without authentication
+`Content without authentication`
 
 HTTP/1.1 401
 [Asserts]
@@ -132,7 +132,7 @@ PUT http://localhost:80/v1/fragments/{{fragment_id}}
 Authorization: Basic aW52YWxpZC1hdXRo
 Content-Type: text/plain
 
-Content with invalid auth
+`Content with invalid auth`
 
 HTTP/1.1 401
 [Asserts]
