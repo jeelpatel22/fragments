@@ -68,8 +68,10 @@ jobs:
         run: |
           curl -L -o hurl.tar.gz https://github.com/Orange-OpenSource/hurl/releases/download/4.3.0/hurl-4.3.0-x86_64-unknown-linux-gnu.tar.gz
           tar -xzf hurl.tar.gz
-          sudo mv hurl /usr/local/bin/
+          ls -la
+          sudo mv hurl-4.3.0-x86_64-unknown-linux-gnu/hurl /usr/local/bin/
           chmod +x /usr/local/bin/hurl
+          hurl --version
       - name: Build Containers
         run: docker compose up -d
       - name: Make script executable
