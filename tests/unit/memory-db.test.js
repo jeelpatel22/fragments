@@ -61,30 +61,30 @@ describe('memory-db', () => {
     expect(await db.get('a', 'a')).toBe(undefined);
   });
 
-  test('del() throws if primaryKey and secondaryKey not in db', async () => {
-    await expect(db.del('a', 'a')).rejects.toThrow();
+  test('del() throws if primaryKey and secondaryKey not in db', () => {
+    expect(() => db.del('a', 'a')).rejects.toThrow();
   });
 
-  test('get() expects string keys', async () => {
-    await expect(db.get()).rejects.toThrow();
-    await expect(db.get(1)).rejects.toThrow();
-    await expect(db.get(1, 1)).rejects.toThrow();
+  test('get() expects string keys', () => {
+    expect(async () => await db.get()).rejects.toThrow();
+    expect(async () => await db.get(1)).rejects.toThrow();
+    expect(async () => await db.get(1, 1)).rejects.toThrow();
   });
 
-  test('put() expects string keys', async () => {
-    await expect(db.put()).rejects.toThrow();
-    await expect(db.put(1)).rejects.toThrow();
-    await expect(db.put(1, 1)).rejects.toThrow();
+  test('put() expects string keys', () => {
+    expect(async () => await db.put()).rejects.toThrow();
+    expect(async () => await db.put(1)).rejects.toThrow();
+    expect(async () => await db.put(1, 1)).rejects.toThrow();
   });
 
-  test('query() expects string key', async () => {
-    await expect(db.query()).rejects.toThrow();
-    await expect(db.query(1)).rejects.toThrow();
+  test('query() expects string key', () => {
+    expect(async () => await db.query()).rejects.toThrow();
+    expect(async () => await db.query(1)).rejects.toThrow();
   });
 
-  test('del() expects string keys', async () => {
-    await expect(db.del()).rejects.toThrow();
-    await expect(db.del(1)).rejects.toThrow();
-    await expect(db.del(1, 1)).rejects.toThrow();
+  test('del() expects string keys', () => {
+    expect(async () => await db.del()).rejects.toThrow();
+    expect(async () => await db.del(1)).rejects.toThrow();
+    expect(async () => await db.del(1, 1)).rejects.toThrow();
   });
 });

@@ -17,6 +17,8 @@ services:
       - AWS_ACCESS_KEY_ID=dummy
       - AWS_SECRET_ACCESS_KEY=dummy
       - NODE_ENV=development
+      - AWS_COGNITO_POOL_ID=
+      - AWS_COGNITO_CLIENT_ID=
     ports:
       - "80:80"
     volumes:

@@ -277,4 +277,254 @@ describe('GET /fragments/:id.ext', () => {
       expect(res.text).toBe('name,age\nJohn,30');
     });
   });
+
+  // Additional tests to improve coverage
+  describe('Extended coverage tests', () => {
+    test('handles markdown to text conversion', async () => {
+      mockFragment.type = 'text/markdown';
+      mockFragment.isText = true;
+      mockData = Buffer.from('# Hello World');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.txt')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/plain; charset=utf-8');
+      expect(res.text).toBe('# Hello World');
+    });
+
+    test('handles HTML to text conversion', async () => {
+      mockFragment.type = 'text/html';
+      mockFragment.isText = true;
+      mockData = Buffer.from('<h1>Hello</h1>');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.txt')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/plain; charset=utf-8');
+      expect(res.text).toBe('Hello');
+    });
+
+    test('handles JSON to text conversion', async () => {
+      mockFragment.type = 'application/json';
+      mockFragment.isText = true;
+      mockData = Buffer.from('{"key": "value"}');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.txt')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/plain; charset=utf-8');
+      expect(res.text).toContain('"key"');
+      expect(res.text).toContain('"value"');
+    });
+
+    test('handles YAML to text conversion', async () => {
+      mockFragment.type = 'application/yaml';
+      mockFragment.isText = true;
+      mockData = Buffer.from('key: value');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.txt')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/plain; charset=utf-8');
+      expect(res.text).toBe('key: value');
+    });
+
+    test('handles CSV to text conversion', async () => {
+      mockFragment.type = 'text/csv';
+      mockFragment.isText = true;
+      mockData = Buffer.from('name,age\nJohn,30');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.txt')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/plain; charset=utf-8');
+      expect(res.text).toBe('name,age\nJohn,30');
+    });
+
+    test('handles plain text to HTML conversion', async () => {
+      mockFragment.type = 'text/plain';
+      mockFragment.isText = true;
+      mockData = Buffer.from('Hello World');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.html')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/html; charset=utf-8');
+      expect(res.text).toContain('<pre>Hello World</pre>');
+    });
+
+    test('handles plain text to markdown conversion', async () => {
+      mockFragment.type = 'text/plain';
+      mockFragment.isText = true;
+      mockData = Buffer.from('Hello World');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.md')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/markdown; charset=utf-8');
+      expect(res.text).toContain('```');
+      expect(res.text).toContain('Hello World');
+    });
+
+    test('handles plain text to CSV conversion', async () => {
+      mockFragment.type = 'text/plain';
+      mockFragment.isText = true;
+      mockData = Buffer.from('Hello World');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.csv')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
+      expect(res.text).toContain('content');
+      expect(res.text).toContain('"Hello World"');
+    });
+
+    test('handles HTML to markdown conversion', async () => {
+      mockFragment.type = 'text/html';
+      mockFragment.isText = true;
+      mockData = Buffer.from('<h1>Hello</h1>');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.md')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/markdown; charset=utf-8');
+      expect(res.text).toContain('```html');
+    });
+
+    test('handles HTML to CSV conversion', async () => {
+      mockFragment.type = 'text/html';
+      mockFragment.isText = true;
+      mockData = Buffer.from('<h1>Hello</h1>');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.csv')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
+      expect(res.text).toContain('content');
+    });
+
+    test('handles JSON to HTML conversion', async () => {
+      mockFragment.type = 'application/json';
+      mockFragment.isText = true;
+      mockData = Buffer.from('{"key": "value"}');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.html')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/html; charset=utf-8');
+      expect(res.text).toContain('<pre>');
+    });
+
+    test('handles JSON to markdown conversion', async () => {
+      mockFragment.type = 'application/json';
+      mockFragment.isText = true;
+      mockData = Buffer.from('{"key": "value"}');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.md')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/markdown; charset=utf-8');
+      expect(res.text).toContain('```json');
+    });
+
+    test('handles YAML to HTML conversion', async () => {
+      mockFragment.type = 'application/yaml';
+      mockFragment.isText = true;
+      mockData = Buffer.from('key: value');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.html')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/html; charset=utf-8');
+      expect(res.text).toContain('<pre>');
+    });
+
+    test('handles YAML to markdown conversion', async () => {
+      mockFragment.type = 'application/yaml';
+      mockFragment.isText = true;
+      mockData = Buffer.from('key: value');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.md')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/markdown; charset=utf-8');
+      expect(res.text).toContain('```yaml');
+    });
+
+    test('handles CSV to HTML conversion', async () => {
+      mockFragment.type = 'text/csv';
+      mockFragment.isText = true;
+      mockData = Buffer.from('name,age\nJohn,30');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.html')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/html; charset=utf-8');
+      expect(res.text).toContain('<table');
+      expect(res.text).toContain('<th>name</th>');
+      expect(res.text).toContain('<td>John</td>');
+    });
+
+    test('handles CSV to markdown conversion', async () => {
+      mockFragment.type = 'text/csv';
+      mockFragment.isText = true;
+      mockData = Buffer.from('name,age\nJohn,30');
+      mockFragment.getData.mockResolvedValue(mockData);
+      
+      const res = await request(app)
+        .get('/v1/fragments/test-id.md')
+        .auth('user1@email.com', 'Test123!');
+      
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/markdown; charset=utf-8');
+      expect(res.text).toContain('| name | age |');
+      expect(res.text).toContain('| --- | --- |');
+      expect(res.text).toContain('| John | 30 |');
+    });
+  });
 });

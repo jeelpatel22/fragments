@@ -29,3 +29,4 @@ describe('Auth Index Configuration', () => {
   });
 });
 
+

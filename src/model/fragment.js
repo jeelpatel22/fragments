@@ -73,12 +73,12 @@ class Fragment {
       'text/html': ['text/html', 'text/plain'],
       'text/csv': ['text/csv', 'text/plain', 'application/json'],
       'application/json': ['application/json', 'application/yaml', 'text/plain'],
-      'application/yaml': ['application/yaml', 'text/plain'],
-      'image/png': ['image/png', 'image/jpeg', 'image/webp', 'image/avif'],
-      'image/jpeg': ['image/png', 'image/jpeg', 'image/webp', 'image/avif'],
-      'image/webp': ['image/png', 'image/jpeg', 'image/webp', 'image/avif'],
-      'image/gif': ['image/png', 'image/jpeg', 'image/webp', 'image/avif'],
-      'image/avif': ['image/png', 'image/jpeg', 'image/webp', 'image/avif'],
+      'application/yaml': ['application/yaml', 'text/plain', 'application/json'],
+      'image/png': ['image/png'], // Only allow same format - no conversions
+      'image/jpeg': ['image/jpeg'], // Only allow same format - no conversions
+      'image/webp': ['image/webp'], // Only allow same format - no conversions
+      'image/gif': ['image/gif'], // Only allow same format - no conversions
+      'image/avif': ['image/avif'], // Only allow same format - no conversions
     };
     return conversionMap[this.mimeType] || [];
   }
