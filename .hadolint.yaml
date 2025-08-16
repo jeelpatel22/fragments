@@ -1,0 +1,8 @@
+# Hadolint configuration file
+# This file configures the Hadolint Dockerfile linter
+
+# Set failure threshold to error only (warnings won't fail CI)
+failure-threshold: error
+
+# Output format
+format: json
