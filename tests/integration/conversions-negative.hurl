@@ -1,6 +1,6 @@
 # Negative conversion cases: expect 415
 
-# 1) text/plain -> html (unsupported)
+# 1) text/plain -> gif (unsupported: text to image)
 POST http://localhost:80/v1/fragments
 Content-Type: text/plain
 [BasicAuth]
@@ -12,7 +12,7 @@ HTTP/1.1 201
 [Captures]
 url_plain: header "Location"
 
-GET {{url_plain}}.html
+GET {{url_plain}}.gif
 [BasicAuth]
 user1@email.com:Test123!
 
@@ -24,7 +24,7 @@ user1@email.com:Test123!
 
 HTTP/1.1 200
 
-# 2) text/html -> md (unsupported)
+# 2) text/html -> png (unsupported: text to image)
 POST http://localhost:80/v1/fragments
 Content-Type: text/html
 [BasicAuth]
@@ -36,7 +36,7 @@ HTTP/1.1 201
 [Captures]
 url_html: header "Location"
 
-GET {{url_html}}.md
+GET {{url_html}}.png
 [BasicAuth]
 user1@email.com:Test123!
 
@@ -48,7 +48,7 @@ user1@email.com:Test123!
 
 HTTP/1.1 200
 
-# 3) image/png -> gif (unsupported output)
+# 3) image/png -> gif (unsupported: PNG doesn't support GIF output)
 POST http://localhost:80/v1/fragments
 Content-Type: image/png
 [BasicAuth]
