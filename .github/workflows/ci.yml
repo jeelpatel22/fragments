@@ -72,7 +72,9 @@ jobs:
           ls -la hurl-4.3.0-x86_64-unknown-linux-gnu/
           find . -name "hurl" -type f
           # Try different possible locations for the hurl binary
-          if [ -f "hurl-4.3.0-x86_64-unknown-linux-gnu/hurl" ]; then
+          if [ -f "hurl-4.3.0-x86_64-unknown-linux-gnu/bin/hurl" ]; then
+            sudo mv hurl-4.3.0-x86_64-unknown-linux-gnu/bin/hurl /usr/local/bin/
+          elif [ -f "hurl-4.3.0-x86_64-unknown-linux-gnu/hurl" ]; then
             sudo mv hurl-4.3.0-x86_64-unknown-linux-gnu/hurl /usr/local/bin/
           elif [ -f "hurl" ]; then
             sudo mv hurl /usr/local/bin/
