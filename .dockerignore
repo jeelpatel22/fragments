@@ -9,3 +9,6 @@ tests/
 .gitignore
 .prettier*
 jest*
+
+# Local lab private key
+**/lab4-key.pem
